@@ -1,6 +1,6 @@
 # Ankit Porwal | Portfolio
 
-[**Explore the portfolio →**](https://ankitporwal04.github.io/portfolio/)
+[**Explore the portfolio →**](https://ankitporwal.vercel.app/) · [GitHub Pages mirror](https://ankitporwal04.github.io/portfolio/)
 
 I build infrastructure that runs coding agents and checks what they actually solved. This portfolio brings together my work on evaluation at Ethara AI, four personal projects, and field notes on what benchmark scores do and don’t tell us.
 
@@ -10,7 +10,7 @@ I build infrastructure that runs coding agents and checks what they actually sol
 - **Four projects, from routing to computer vision.** Walk through Smart LLM Router, RAG Project, ImaginAI, and Self-Drive Guardian, with a look at how each works and links to the code.
 - **Two hands-on demos.** Try a model-routing replay, then compare two passing runs and decide which one actually counts as an independent solve.
 
-Start with [selected work](https://ankitporwal04.github.io/portfolio/#work), [try the lab](https://ankitporwal04.github.io/portfolio/#building), or [read my résumé](https://ankitporwal04.github.io/resume/).
+Start with [selected work](https://ankitporwal.vercel.app/#work), [try the lab](https://ankitporwal.vercel.app/#building), or [read my résumé](https://ankitporwal04.github.io/resume/).
 
 ## Run locally
 

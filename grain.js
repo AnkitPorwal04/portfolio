@@ -32,7 +32,8 @@
   let w = 0, h = 0, dpr = 1, viewportHero = 1, frame = 0;
   let particles = [], anchors = [], portraitInk = [];
   let mobile = false, introAt = 0, over = false;
-  let pointer = null;
+  let pointer = null, motionY = null, previousFrame = 0;
+  const handoffEnd = 1.64;
   const photoOk = () => portraitInk.length > 500;
   const cut = (x) => Math.max(0, Math.min(1, x));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -115,6 +116,8 @@
     return points;
   }
 
+  const direction = angle => ({ angle, cos: Math.cos(angle), sin: Math.sin(angle) });
+
   function layout() {
     const nw = canvas.clientWidth, nh = canvas.clientHeight;
     if (!nw || !nh) return;
@@ -143,7 +146,7 @@
         footer: footerInk[Math.min(footerInk.length - 1, Math.floor(u * footerInk.length))],
         spread: (next() + next() + next() - 1.5) / 1.5,
         wind: next() * 2 - 1,
-        angle: next() * Math.PI * 2,
+        ...direction(next() * Math.PI * 2),
         radius: Math.sqrt(next()),
         tone: next(),
         brightness: next(),
@@ -168,11 +171,24 @@
       delete canvas.dataset.journeyDots;
       delete canvas.dataset.signatureFlow;
       root.classList.remove('journey-end');
+      motionY = null;
+      previousFrame = 0;
       canvas.dataset.phase = 'still';
       return;
     }
 
-    const p = scrollY / viewportHero;
+    // Follow native scrolling with a short, frame-rate independent settle.
+    // Large jumps (anchors, Home, End) should land immediately.
+    const actualY = scrollY;
+    const delta = actualY - (motionY ?? actualY);
+    const dt = Math.min(48, Math.max(1, timestamp - previousFrame));
+    motionY = motionY === null || Math.abs(delta) < .35 || Math.abs(delta) > h * .8
+      ? actualY : motionY + delta * (1 - Math.exp(-dt / 34));
+    previousFrame = timestamp;
+    if (motionY !== actualY) schedule();
+    const y = motionY;
+    const shift = actualY - y;
+    const p = y / viewportHero;
     const fade = ease(.25, .51, p);
     const animatedPortrait = photoOk();
     const blend = animatedPortrait && introAt ? ease(0, 950, timestamp - introAt) : 1;
@@ -183,67 +199,83 @@
     const intoName = ease(.43, .66, p);
     const dissolve = ease(.71, 1.025, p);
     const arrive = ease(.94, 1.43, p);
-    const vanish = ease(1.33, 1.70, p);
-    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .74 ? 'name' : p < 1.27 ? 'scatter' : p < 1.7 ? 'seal' : 'rail';
-    if (p >= 1.36) drawJourney(p);
-    else {
-      delete canvas.dataset.journey;
-      delete canvas.dataset.signatureFlow;
-      root.classList.remove('journey-end');
-    }
-    if (p > 1.70 || (p < .25 && !animatedPortrait)) { ctx.globalAlpha = 1; return; }
+    const handoff = ease(1.31, handoffEnd, p);
+    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .74 ? 'name' : p < 1.27 ? 'scatter' : p < handoffEnd ? 'seal' : 'rail';
+    if (p >= handoffEnd) { drawJourney(y, shift); return; }
+    if (p >= 1.31) canvas.dataset.journey = 'About';
+    else delete canvas.dataset.journey;
+    delete canvas.dataset.journeyDots;
+    delete canvas.dataset.signatureFlow;
+    root.classList.remove('journey-end');
+    if (p < .25 && !animatedPortrait) return;
 
     const portrait = picture.getBoundingClientRect();
     const ring = seal?.getBoundingClientRect();
     const ringX = ring ? ring.left + ring.width / 2 : w * .83;
-    const ringY = ring ? ring.top + ring.height / 2 : h * .42;
+    const rawRingY = ring ? ring.top + ring.height / 2 + shift : h * .42;
+    const ringY = mix(rawRingY, Math.max(h * .12, Math.min(h * .82, rawRingY)), handoff);
     const r = ring ? Math.min(ring.width, ring.height) * .38 : Math.min(95, w * .12);
+    const stride = mobile ? 3 : 4;
+    const journeyShade = activeStyle(y + h * .55);
     const lineY = h * mix(.705, .455, ease(.27, .65, p));
     const wordY = h * .455 - h * .245 * dissolve;
     const energy = Math.sin(Math.PI * dissolve);
-    const show = (animatedPortrait ? Math.max(.30 + .70 * blend, fade) : ease(.25, .38, p)) * (1 - vanish);
+    const show = (animatedPortrait ? Math.max(.30 + .70 * blend, fade) : ease(.25, .38, p));
     const photoPhase = (1 - ease(.24, .45, p));
     // Progressively thin the same cloud, leaving enough particles for readable letters.
     const thinning = ease(.28, .48, p);
     const cursor = over && pointer ? pointer : null;
+    const scatter = (1 - blend) * (1 - fromPortrait);
+    const tintThreshold = mix(.055, .1, fromPortrait);
+    const burstPhase = p * 5.2;
 
     for (let i = 0; i < particles.length; i++) {
       const d = particles[i];
-      if (i % 2 && d.tone < thinning) continue;
+      const carried = i % stride === 0;
+      const presence = i % 2 && thinning > 0 ? ease(thinning - .10, thinning + .01, d.tone) : 1;
+      if (presence < .015 && (!carried || handoff === 0)) continue;
       const inkIndex = Math.floor(d.u * portraitInk.length);
       const ink = portraitInk[inkIndex] || [d.u, .56 + d.spread * .2, .67];
       const lineX = w * d.u;
       let x = mix(portrait.left + portrait.width * ink[0], lineX, fromPortrait);
-      let y = mix(portrait.top + portrait.height * ink[1], lineY + d.spread * 6, fromPortrait);
-      const scatter = (1 - blend) * (1 - fromPortrait);
-      x += Math.cos(d.angle) * w * (.11 + d.radius * .44) * scatter;
-      y += Math.sin(d.angle) * h * (.11 + d.radius * .60) * scatter;
+      let py = mix(portrait.top + shift + portrait.height * ink[1], lineY + d.spread * 6, fromPortrait);
+      if (scatter > 0) {
+        x += d.cos * w * (.11 + d.radius * .44) * scatter;
+        py += d.sin * h * (.11 + d.radius * .60) * scatter;
+      }
       if (cursor && p < .35) {
-        const dx = x - cursor.x, dy = y - cursor.y;
+        const dx = x - cursor.x, dy = py - cursor.y;
         const dist = Math.hypot(dx, dy);
         if (dist > .1 && dist < 115) {
           const push = 32 * Math.pow(1 - dist / 115, 1.6) * photoPhase;
           x += dx / dist * push;
-          y += dy / dist * push;
+          py += dy / dist * push;
         }
       }
       const [wx, wy] = d.word || [d.u, d.spread * h * .12];
       x = mix(x, wx * w, intoName);
-      y = mix(y, wordY + wy, intoName);
-      x += d.wind * w * .23 * energy;
-      y += d.spread * h * .33 * energy + energy * Math.sin(d.angle + p * 5.2) * h * .09;
-      const targetX = ringX + Math.cos(d.angle) * r * d.radius;
-      const targetY = ringY + Math.sin(d.angle) * r * d.radius;
-      x = mix(x, targetX, arrive);
-      y = mix(y, targetY, arrive);
-      if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
-      const shadow = activeStyle(y + scrollY);
-      const faceLight = mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
-      const tint = d.tone < mix(.055,.1,fromPortrait);
-      ctx.fillStyle = tint ? (shadow ? '#5649be' : '#9e91fb') : (shadow ? '#282637' : '#f1eeeb');
-      ctx.globalAlpha = Math.min(1, show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy));
-      const size = d.size * (1.19 - photoPhase*.12 + (.24 - d.brightness * .19) * energy);
-      ctx.fillRect(x, y, size, size);
+      py = mix(py, wordY + wy, intoName);
+      if (energy > .001) {
+        x += d.wind * w * .23 * energy;
+        py += d.spread * h * .33 * energy + energy * Math.sin(d.angle + burstPhase) * h * .09;
+      }
+      x = mix(x, ringX + d.cos * r * d.radius, arrive);
+      py = mix(py, ringY + d.sin * r * d.radius, arrive);
+      if (x < -2 || py < -2 || x > w + 2 || py > h + 2) continue;
+      const shadow = activeStyle(py + y);
+      const faceLight = fromPortrait === 1 ? 1 : mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
+      const tint = d.tone < tintThreshold;
+      const alpha = show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy) * presence;
+      const carryAlpha = carried ? (d.brightness * .67 + .31) * .70 : 0;
+      const size = mix(1.19 - photoPhase*.12 + (.24 - d.brightness * .19) * energy, mobile ? .78 : .83, handoff) * d.size;
+      // One mark per particle: thin into the journey without superimposing a
+      // second cloud or snapping to a differently positioned seal.
+      ctx.globalAlpha = cut(alpha * (1 - handoff) + carryAlpha * handoff);
+      if (ctx.globalAlpha < .012) continue;
+      ctx.fillStyle = handoff > d.brightness
+        ? journeyColor(d, journeyShade)
+        : tint ? (shadow ? '#5649be' : '#9e91fb') : (shadow ? '#282637' : '#f1eeeb');
+      ctx.fillRect(x, py, size, size);
     }
     ctx.globalAlpha = 1;
     if (blend < 1 && p < .3) schedule();
@@ -251,7 +283,7 @@
 
   function measureRoute() {
     const maxY = Math.max(viewportHero * 1.8, root.scrollHeight - root.clientHeight);
-    const first = { label:'About', shape:'seal', y:viewportHero * 1.37, el:seal };
+    const first = { label:'About', shape:'seal', y:viewportHero * handoffEnd, el:seal };
     const path = [first];
     for (const [label, selector, shape, fraction] of stops) {
       const el = document.querySelector(selector);
@@ -267,20 +299,22 @@
 
   // Each chapter reshapes the same seeded points. The neighboring forms blend
   // continuously, so reverse scroll retraces the path instead of replaying a clip.
-  function drawJourney(heroProgress) {
+  function journeyColor(d, shade) {
+    return d.tone < .23 ? (shade ? '#6656c5' : '#aca0ff') : (shade ? '#45424b' : '#e4dee8');
+  }
+
+  function drawJourney(y, shift) {
     if (route.length < 2) return;
-    const y = scrollY;
     let index = 0;
     while (index < route.length - 2 && y >= route[index+1].y) index++;
     const a = route[index], b = route[index+1];
     const segment = cut((y - a.y) / Math.max(1, b.y - a.y));
     const t = ease(.19, .99, segment);
     const bloom = Math.sin(Math.PI * t);
-    const shown = ease(1.36, 1.62, heroProgress);
     const isEnding = b.shape === 'letters';
     const signatureRect = isEnding ? signature?.getBoundingClientRect() : null;
     const writingName = Boolean(signatureRect && signatureRect.top < h);
-    const nameFlow = writingName ? cut((h - signatureRect.top) / Math.max(1, signatureRect.height)) : 0;
+    const nameFlow = writingName ? cut((h - signatureRect.top - shift) / Math.max(1, signatureRect.height)) : 0;
     if(writingName) canvas.dataset.signatureFlow = nameFlow.toFixed(3);
     else delete canvas.dataset.signatureFlow;
     root.classList.toggle('journey-end', writingName);
@@ -294,7 +328,6 @@
     const phi = spin * .76;
     const bottom = h * (mobile ? .79 : .75);
     const shade = activeStyle(y + h * .55);
-    const isHero = heroProgress < 1.72;
     const seamY = h * .47 + Math.sin(spin * .9) * h * .06;
 
     function position(stop, d) {
@@ -303,9 +336,9 @@
       const v = d.wind;
       if (stop.shape === 'seal') {
         const rr = ring ? Math.min(ring.width, ring.height) * .38 : width * .18;
-        const cy = ring ? Math.max(h * .12, Math.min(h * .82, ring.top + ring.height / 2)) : seamY;
+        const cy = ring ? Math.max(h * .12, Math.min(h * .82, ring.top + ring.height / 2 + shift)) : seamY;
         const cx = ring ? ring.left + ring.width / 2 : orbitX;
-        return [cx + Math.cos(d.angle) * rr * d.radius, cy + Math.sin(d.angle) * rr * d.radius, .70];
+        return [cx + d.cos * rr * d.radius, cy + d.sin * rr * d.radius, .70];
       }
       if (stop.shape === 'seam')
         return [x, seamY + d.spread * h * .07 + h * .045 * Math.sin(d.u * 8 + spin), .35];
@@ -334,7 +367,7 @@
       }
       const [nx, ny] = d.footer || d.word || [d.u,d.spread * h * .08];
       const sy = signatureRect
-        ? Math.min(signatureRect.top + signatureRect.height * .58, h - Math.max(mobile ? 104 : 96, signatureRect.height * .42))
+        ? Math.min(signatureRect.top + shift + signatureRect.height * .58, h - Math.max(mobile ? 104 : 96, signatureRect.height * .42))
         : bottom;
       const scale = signatureRect ? Math.min(1, signatureRect.height / (h * .21)) : 1;
       return [nx * w, sy + ny * scale, .94];
@@ -346,7 +379,6 @@
       const d = particles[i];
       if (writingName && i % 3 && d.brightness > nameFlow + .06) continue;
       const from = position(a, d), to = position(b, d);
-      const drift = isHero ? .5 : 1;
       let px, py, alpha;
       if (b.shape === 'letters') {
         // Each column gets a later arrival. Particles sweep in from its left,
@@ -369,14 +401,13 @@
           px = from[0]; py = from[1]; alpha = from[2];
         }
       } else {
-        px = mix(from[0], to[0], t) + d.wind * bloom * w * .082 * drift;
-        py = mix(from[1], to[1], t) + Math.sin(d.angle + phi) * bloom * h * .064 * drift;
+        px = mix(from[0], to[0], t) + d.wind * bloom * w * .082;
+        py = mix(from[1], to[1], t) + Math.sin(d.angle + phi) * bloom * h * .064;
         alpha = mix(from[2], to[2], t);
       }
       if (px < 0 || py < 0 || px > w || py > h || alpha < .015) continue;
-      const isViolet = d.tone < .23;
-      ctx.fillStyle = isViolet ? (shade ? '#6656c5' : '#aca0ff') : (shade ? '#45424b' : '#e4dee8');
-      ctx.globalAlpha = shown * (d.brightness * .67 + .31) * alpha;
+      ctx.fillStyle = journeyColor(d, shade);
+      ctx.globalAlpha = (d.brightness * .67 + .31) * alpha;
       const size = (mobile ? .78 : .83) * d.size;
       ctx.fillRect(px, py, size, size);
       painted++;

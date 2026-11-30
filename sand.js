@@ -14,18 +14,18 @@
   const still = () => reduced.matches || root.classList.contains('still');
   const cols = 4;
   let w = 0, h = 0, cap = 0, displayed = 0, target = 0, raf = 0;
-  let flights = [], seq = 0, lastEmission = -Infinity, range = 1, started = false, themeStops = [];
+  let flights = [], pile = [], seq = 0, lastEmission = -Infinity, range = 1, started = false, themeStops = [];
   const cell = 4.1;
-  function toneAt(y) {
-    const yOnPage = scrollY + y;
+  function toneAt(y, pageY) {
+    const yOnPage = pageY + y;
     for (let i = themeStops.length - 1; i >= 0; i--) {
       if (yOnPage >= themeStops[i][0]) return themeStops[i][1] ? '#262433' : '#e9e5ea';
     }
     return '#e9e5ea';
   }
-  function drawGrain(x, y, r, alpha, accent) {
+  function drawGrain(x, y, r, alpha, accent, pageY) {
     if (y < 0 || y >= h) return;
-    pen.fillStyle = accent ? '#8174f7' : toneAt(y);
+    pen.fillStyle = accent ? '#8174f7' : toneAt(y, pageY);
     pen.globalAlpha = alpha;
     pen.beginPath();
     pen.arc(x, y, r, 0, Math.PI * 2);
@@ -70,14 +70,12 @@
 
     pen.globalAlpha = 1;
     pen.clearRect(0, 0, w, h);
-    const fill = Math.min(cap, Math.round(displayed));
-    const xStep = (w - 2.5) / cols;
+    const pageY = scrollY;
+    const fill = Math.min(cap, Math.ceil(displayed));
     for (let i = 0; i < fill; i++) {
-      const row = Math.floor(i / cols), col = i % cols;
-      const x = 1.1 + xStep * (col + .5) + (noise(i + 60) - .5) * .8;
-      const y = h - 2 - row * cell + (noise(i + 30) - .5) * 1.5;
-      const lip = i >= fill - 5;
-      drawGrain(x, y, .66 + .42 * noise(i + 700), .50 + .42 * noise(i + 31), lip || i % 43 === 0);
+      const g = pile[i];
+      const fraction = clamp(displayed - i);
+      drawGrain(g.x, g.y, g.size, g.alpha * fraction, i >= fill - 5 || i % 43 === 0, pageY);
     }
 
     const surfaceY = Math.max(1, h - (displayed / cols) * cell - 4);
@@ -85,10 +83,10 @@
       const phase = clamp((time - f.start) / f.time);
       const y = f.down ? surfaceY * phase * phase : surfaceY * (1 - phase);
       const x = f.x + f.drift * Math.sin(phase * Math.PI);
-      drawGrain(x, y, f.size, .91 * Math.min(1, (1 - phase) * 10), f.accent);
+      drawGrain(x, y, f.size, .91 * Math.min(1, (1 - phase) * 10), f.accent, pageY);
     }
     pen.globalAlpha = 1;
-    surface.dataset.settled = String(fill);
+    surface.dataset.settled = String(Math.round(displayed));
     surface.dataset.capacity = String(cap);
     surface.dataset.airborne = String(flights.length);
     if (!still() && (Math.abs(target - displayed) > .22 || flights.length)) request();
@@ -100,6 +98,16 @@
     if (!h || !w) return;
     const previousCap = cap;
     cap = Math.ceil(h / cell) * cols;
+    if (previousCap !== cap || pile.length !== cap || pile[0]?.w !== w || pile[0]?.h !== h) {
+      const xStep = (w - 2.5) / cols;
+      pile = Array.from({length: cap}, (_, i) => ({
+        w, h,
+        x: 1.1 + xStep * (i % cols + .5) + (noise(i + 60) - .5) * .8,
+        y: h - 2 - Math.floor(i / cols) * cell + (noise(i + 30) - .5) * 1.5,
+        size: .66 + .42 * noise(i + 700),
+        alpha: .50 + .42 * noise(i + 31)
+      }));
+    }
     if (previousCap && previousCap !== cap) displayed *= cap / previousCap;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const pxW = Math.round(w * dpr), pxH = Math.round(h * dpr);
