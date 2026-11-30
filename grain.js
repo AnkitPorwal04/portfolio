@@ -34,7 +34,15 @@
 
   let w = 0, h = 0, dpr = 1, viewportHero = 1, frame = 0;
   let particles = [], anchors = [], portraitInk = [];
-  let mobile = false, introAt = 0, over = false;
+  let mobile = false, over = false;
+  const introDuration = 1650;
+  let intro = null;
+  function advanceIntro(state, timestamp, visible, atTop) {
+    if (!state || !atTop) return null;
+    if (!visible) return {elapsed: state.elapsed, last: null};
+    const elapsed = state.elapsed + (state.last === null ? 0 : Math.min(40, Math.max(0, timestamp - state.last)));
+    return elapsed < introDuration ? {elapsed, last: timestamp} : null;
+  }
   let pointer = null, motionY = null, previousFrame = 0;
   let heroTile, footerTile, heroStarted = null, footerStarted = null;
   const handoffEnd = 1.45;
@@ -250,6 +258,8 @@
       delete canvas.dataset.footerMarquee;
       delete canvas.dataset.aboutShape;
       delete canvas.dataset.aboutArrival;
+      intro = null;
+      delete canvas.dataset.heroIntro;
       canvas.dataset.phase = 'still';
       return;
     }
@@ -268,7 +278,12 @@
     const p = y / viewportHero;
     const fade = ease(.25, .51, p);
     const animatedPortrait = photoOk();
-    const blend = animatedPortrait && introAt ? ease(0, 1050, timestamp - introAt) : 1;
+    // Start on the first drawable frame, not during image sampling or layout.
+    // Time in a hidden tab does not consume the portrait's entrance.
+    intro = advanceIntro(intro, timestamp, !document.hidden, actualY < 24);
+    const blend = intro ? ease(110, introDuration, intro.elapsed) : 1;
+    if (intro) canvas.dataset.heroIntro = blend.toFixed(3);
+    else delete canvas.dataset.heroIntro;
     const portraitBase = animatedPortrait ? (mobile ? .27 : .17) * blend : 1;
     hero.style.setProperty('--portrait-solid', ((1 - fade) * portraitBase).toFixed(3));
     hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
@@ -332,7 +347,7 @@
     }
     const energy = Math.sin(Math.PI * dissolve);
     const fall = ease(.73, 1.05, p) * (1 - arrive) * h * .19;
-    const show = (animatedPortrait ? Math.max(.30 + .70 * blend, fade) : ease(.25, .38, p));
+    const show = (animatedPortrait ? Math.max(.46 + .54 * blend, fade) : ease(.25, .38, p));
     const photoPhase = (1 - ease(.24, .45, p));
     // Progressively thin the same cloud, leaving enough particles for readable letters.
     const thinning = ease(.28, .48, p);
@@ -393,7 +408,7 @@
       ctx.fillRect(x, py, size, size);
     }
     ctx.globalAlpha = 1;
-    if (blend < 1 && p < .3) schedule();
+    if (intro && !document.hidden) schedule();
   }
 
   function measureRoute() {
@@ -531,7 +546,7 @@
   function refresh() { layout(); schedule(); }
   function photoLoaded(){
     portraitInk = samplePortrait();
-    if (photoOk() && scrollY < 20 && !stopped()) introAt = performance.now();
+    if (photoOk() && scrollY < 20 && !stopped()) intro = {elapsed: 0, last: null};
     schedule();
   }
   if (picture?.complete) photoLoaded();
@@ -541,6 +556,11 @@
     pointer = {x:e.clientX,y:e.clientY}; over = true; schedule();
   },{passive:true});
   hero.addEventListener('pointerleave', () => { over = false; schedule(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!intro) return;
+    intro.last = null;
+    if (!document.hidden) schedule();
+  });
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', refresh, { passive: true });
   addEventListener('portfolio-motion', refresh);
