@@ -43,3 +43,25 @@
 @media (forced-colors: active), print {
   #grain-motion, .chapter::before, .hero-art::after { display: none; }
 }
+
+/* The main scroll scene is drawn on canvas; keep the paper texture quiet. */
+.chapter::before { opacity: .052; }
+.chapter.light::before { opacity: .037; }
+.hero-art::after { opacity: .045; }
+.portrait { opacity: var(--portrait-solid, 1); }
+.hero-copy, .locale { opacity: var(--copy-solid, 1); }
+.chapter.about { padding-top: clamp(9rem, 23svh, 14rem); }
+@media (max-width: 740px) {
+  .chapter.about { padding-top: clamp(6rem, 14svh, 9rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait, .hero-copy, .locale { opacity: 1 !important; }
+  .chapter.about { padding-top: clamp(3rem,8vw,7rem); }
+}
+html.still .chapter.about { padding-top: clamp(3rem,8vw,7rem); }
+html.still .portrait, html.still .hero-copy, html.still .locale { opacity: 1 !important; }
+.hero-copy > * { opacity: var(--copy-solid, 1); }
+html.still .hero-copy > * { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy > * { opacity: 1; }
+}

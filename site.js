@@ -187,7 +187,7 @@ function setCode(open){
  if(!open){toggle.focus();return;}
  const viewer=$('live-code');
  viewer.textContent='Loading the particle renderer…';
- fetch('grain.js').then(r=>{
+ fetch('grain.js?v=particle-morph').then(r=>{
    if(!r.ok)throw new Error('Source unavailable');
    return r.text();
  }).then(source=>{

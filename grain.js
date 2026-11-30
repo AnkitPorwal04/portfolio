@@ -2,121 +2,227 @@
 
 (() => {
   const canvas = document.getElementById('grain-motion');
-  const ctx = canvas.getContext('2d', {alpha: true});
+  const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const stopped = () => reduced.matches || document.documentElement.classList.contains('still');
-  const chapters = [...document.querySelectorAll('main > .chapter')];
-  const hero = chapters[0];
-  let width = 0, height = 0, ratio = 1, frame = 0, heroHeight = 1;
-  let anchors = [];
 
-  // Stable seeds: the same scroll position always produces the same shape.
-  const random = (() => {
-    let state = 19337;
-    return () => ((state = (Math.imul(state,1664525) + 1013904223) >>> 0) / 4294967296);
-  })();
-  const seeds = Array.from({length: 440}, (_, i) => ({
-    x: (i + random()) / 440,
-    y: (random() + random() - 1),
-    phase: random() * Math.PI * 2,
-    brightness: .18 + .82 * random(),
-    size: .48 + 1.28 * random(),
-    violet: random() < .20
-  }));
-  const clamp = n => Math.max(0, Math.min(1,n));
-  const ease = (a,b,n) => {
-    const s = clamp((n-a)/(b-a));
-    return s*s*(3-2*s);
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const hero = document.querySelector('.hero');
+  const heroLayout = document.querySelector('.hero-layout');
+  const picture = document.querySelector('.portrait img');
+  const seal = document.querySelector('.seal');
+  const chapters = [...document.querySelectorAll('main > .chapter')];
+  const stopped = () => reduced.matches || root.classList.contains('still');
+
+  let w = 0, h = 0, dpr = 1, viewportHero = 1, frame = 0;
+  let particles = [], anchors = [], portraitInk = [];
+  let mobile = false;
+  const cut = (x) => Math.max(0, Math.min(1, x));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = (a, b, x) => {
+    const p = cut((x - a) / (b - a));
+    return p * p * (3 - 2 * p);
   };
-  function layout() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    if (!width || !height) return;
-    ratio = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    ctx.setTransform(ratio,0,0,ratio,0,0);
-    heroHeight = hero.offsetHeight || height;
-    anchors = chapters.map(chapter => ({
-      top: chapter.getBoundingClientRect().top + scrollY,
-      light: chapter.classList.contains('light')
-    }));
+  const rng = (initial) => {
+    let seed = initial;
+    return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  };
+  const makeSampler = () => {
+    const box = document.createElement('canvas');
+    const pen = box.getContext('2d', { willReadFrequently: true });
+    return [box, pen];
+  };
+
+  function samplePortrait() {
+    if (!picture?.naturalWidth) return [];
+    const [mask, pen] = makeSampler();
+    if (!pen) return [];
+    const size = 225;
+    mask.width = mask.height = size;
+    const polygon = getComputedStyle(picture).clipPath.match(/(-?[\d.]+)%\s+(-?[\d.]+)%/g);
+    if (polygon) {
+      pen.beginPath();
+      polygon.forEach((pair, i) => {
+        const [x, y] = pair.match(/-?[\d.]+/g).map(Number);
+        (i ? pen.lineTo : pen.moveTo).call(pen, x * size / 100, y * size / 100);
+      });
+      pen.closePath();
+      pen.clip();
+    }
+    pen.drawImage(picture, 0, 0, size, size);
+    const data = pen.getImageData(0, 0, size, size).data;
+    const next = rng(41502);
+    const points = [];
+    for (let y = 1; y < size; y++) {
+      for (let x = 1; x < size; x++) {
+        const n = (y * size + x) * 4;
+        const value = (data[n] * .22 + data[n+1] * .7 + data[n+2] * .08) / 255;
+        if (data[n+3] > 150 && next() < .25 + value * .65) points.push([x / size, y / size, value]);
+      }
+    }
+    return points.sort((a,b) => a[0] - b[0]);
   }
 
-  function toneAt(y) {
-    const abs = scrollY + y;
-    for (let i = anchors.length - 1; i >= 0; i--) {
-      if (abs >= anchors[i].top) return anchors[i].light;
+  function sampleName() {
+    // Sample our own letters; each mark remains independent, rather than fading a text layer.
+    const [mask, pen] = makeSampler();
+    if (!pen) return [];
+    mask.width = Math.ceil(w);
+    mask.height = Math.ceil(Math.min(h * .27, w * .24));
+    const f = Math.min(w * .165, h * .215);
+    pen.font = '750 ' + f + 'px "Helvetica Neue", Arial, sans-serif';
+    pen.textBaseline = 'middle';
+    pen.textAlign = 'center';
+    pen.fillStyle = '#fff';
+    const wordmark = 'Ankit Porwal';
+    const repeat = pen.measureText(wordmark).width + f * .64;
+    for (let i = -1; i <= 1; i++) {
+      pen.fillText(wordmark, w * .5 + i * repeat, mask.height * .52);
+      pen.fillText('·', w * .5 + (i + .5) * repeat, mask.height * .52);
     }
-    return false;
+    const nw = mask.width, nh = mask.height;
+    const data = pen.getImageData(0, 0, nw, nh).data;
+    const points = [];
+    for (let x = 0; x < nw; x++) {
+      for (let y = 0; y < nh; y++) {
+        if (data[(y * nw + x) * 4 + 3] > 175) points.push([x / w, y - nh * .52]);
+      }
+    }
+    return points;
+  }
+
+  function layout() {
+    const nw = canvas.clientWidth, nh = canvas.clientHeight;
+    if (!nw || !nh) return;
+    const geometryChanged = nw !== w || nh !== h || !particles.length;
+    w = nw; h = nh;
+    mobile = w <= 740;
+    viewportHero = heroLayout?.offsetHeight || h;
+    anchors = chapters.map(el => ({
+      y: el.getBoundingClientRect().top + scrollY,
+      light: el.classList.contains('light')
+    }));
+    if (!geometryChanged) return;
+    dpr = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.7);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const letters = sampleName();
+    const count = mobile ? 3300 : 8300;
+    const next = rng(27914);
+    particles = Array.from({length: count}, (_, i) => {
+      const u = (i + next()) / count;
+      return {
+        u,
+        word: letters[Math.min(letters.length - 1, Math.floor(u * letters.length))],
+        spread: (next() + next() + next() - 1.5) / 1.5,
+        wind: next() * 2 - 1,
+        angle: next() * Math.PI * 2,
+        radius: Math.sqrt(next()),
+        tone: next(),
+        brightness: next(),
+        size: (mobile ? .67 : .61) + next() * 1.22
+      };
+    });
+  }
+
+  function activeStyle(y) {
+    const index = anchors.findIndex((a, i) => i > 0 && a.y > y);
+    return index === -1 ? anchors.at(-1)?.light : anchors[index - 1]?.light;
+  }
+
+  function edgeField() {
+    const progress = cut(scrollY / Math.max(1, root.scrollHeight - h));
+    if (progress < .002) return;
+    const edge = w - (mobile ? 4 : 7);
+    const rows = Math.ceil(h / 5.1);
+    for (let i = 0; i < rows; i++) {
+      const pos = (i + .5) / rows;
+      const y = pos * h;
+      const fromTop = 1 - ease(.035, .13, pos);
+      const fromBottom = ease(1 - progress * .86 - .06, 1 - progress * .86 + .012, pos);
+      const bright = Math.max(fromTop * .45, fromBottom * .74);
+      const noise = (Math.sin(i * 78.233 + Math.floor(scrollY / 18) * .74) * 43758.5453) % 1;
+      if (bright < .02 && Math.abs(noise) < .98) continue;
+      ctx.fillStyle = activeStyle(y + scrollY) ? '#27242d' : '#f2edf1';
+      ctx.globalAlpha = Math.max(.095, bright) * (.42 + .56 * Math.abs(noise));
+      ctx.fillRect(edge - (i % 3) * 1.75, y + noise * 4.2, 1.47, 1.47);
+      if (bright > .4) ctx.fillRect(edge - 4.5, y, 1.27, 1.27);
+    }
   }
 
   function draw() {
     frame = 0;
-    ctx.clearRect(0,0,width,height);
-    if (stopped() || !height || !width) return;
-    const mobile = width <= 740;
-    const passage = scrollY / heroHeight;
-    const split = ease(.49,1.1,passage);
-    const wave = ease(.025,.16,passage);
-    const edge = width - (mobile ? 4 : 8);
-    const guide = height * (.72 - .11*ease(.11,.66,passage));
-    let nearest = null;
-    for (const a of anchors.slice(1)) {
-      const ypos = a.top - scrollY;
-      if (ypos < 0 || ypos > height) continue;
-      if (!nearest || Math.abs(ypos-height*.5) < Math.abs(nearest.y-height*.5)) nearest = {y:ypos};
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, w, h);
+    if (stopped() || !w || !h || !particles.length) {
+      hero.style.removeProperty('--portrait-solid');
+      hero.style.removeProperty('--copy-solid');
+      canvas.dataset.phase = 'still';
+      return;
     }
-    const drift = scrollY/height;
-    const scrollFraction = clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - height));
-    for (let i=0; i<seeds.length; i++) {
-      const dot = seeds[i];
-      if (mobile && i % 3 !== 0) continue;
-      // First a horizontal band, then disperse it into a narrow stream on the right.
-      const spread = 10 + 27*Math.sin(Math.PI * ease(.02,.65,passage));
-      const startX = dot.x*width;
-      const startY = guide + dot.y*spread + Math.sin(dot.x*10 + drift*6 + dot.phase*.42)*7;
-      const edgeY = ((dot.x + drift*.085) % 1)*height;
-      const edgeX = edge + (dot.y*13 + Math.sin(dot.phase + edgeY*.014 - drift*2.2)*3);
-      const x = startX + (edgeX-startX)*split;
-      const y = startY + (edgeY-startY)*split;
-      if (x<0 || x>width || y<0 || y>height) continue;
 
-      const joins = nearest ? Math.exp(-Math.pow((edgeY-nearest.y)/65,2)) : 0;
-      const leading = Math.exp(-Math.pow((edgeY-height*(.12+.78*scrollFraction))/95,2));
-      const pulse = .55 + .45*Math.sin(edgeY*.032 + drift*9 + dot.phase*.18);
-      // The band's ends are feathered, so it never looks like a hard divider.
-      const feather = Math.pow(Math.sin(dot.x*Math.PI),.52);
-      const band = wave*feather*(.20 + .57*dot.brightness);
-      const trail = (.062 + .44*leading + .45*joins)*pulse*dot.brightness;
-      const alpha = (band*(1-split) + trail*split) * (mobile ? .72 : 1);
-      if (alpha < .024) continue;
+    const p = scrollY / viewportHero;
+    const fade = ease(.25, .51, p);
+    hero.style.setProperty('--portrait-solid', (1 - fade).toFixed(3));
+    hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
+    const fromPortrait = ease(.25, .43, p);
+    const intoName = ease(.43, .66, p);
+    const dissolve = ease(.71, 1.025, p);
+    const arrive = ease(.94, 1.43, p);
+    const vanish = ease(1.33, 1.70, p);
+    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .74 ? 'name' : p < 1.27 ? 'scatter' : p < 1.7 ? 'seal' : 'rail';
+    edgeField();
+    if (p < .25 || p > 1.70) { ctx.globalAlpha = 1; return; }
 
-      const light = toneAt(y);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = dot.violet ? (light ? '#5145ab' : '#a99dff') : (light ? '#3d3c48' : '#f0efed');
-      ctx.beginPath();
-      ctx.arc(x,y,dot.size*(mobile?.78:1),0,Math.PI*2);
-      ctx.fill();
+    const portrait = picture.getBoundingClientRect();
+    const ring = seal?.getBoundingClientRect();
+    const ringX = ring ? ring.left + ring.width / 2 : w * .83;
+    const ringY = ring ? ring.top + ring.height / 2 : h * .42;
+    const r = ring ? Math.min(ring.width, ring.height) * .38 : Math.min(95, w * .12);
+    const lineY = h * mix(.705, .455, ease(.27, .65, p));
+    const wordY = h * .455 - h * .245 * dissolve;
+    const energy = Math.sin(Math.PI * dissolve);
+    const show = ease(.25, .38, p) * (1 - vanish);
+
+    for (let i = 0; i < particles.length; i++) {
+      const d = particles[i];
+      const inkIndex = Math.floor(d.u * portraitInk.length);
+      const ink = portraitInk[inkIndex] || [d.u, .56 + d.spread * .2, .67];
+      const lineX = w * d.u;
+      let x = mix(portrait.left + portrait.width * ink[0], lineX, fromPortrait);
+      let y = mix(portrait.top + portrait.height * ink[1], lineY + d.spread * 6, fromPortrait);
+      const [wx, wy] = d.word || [d.u, d.spread * h * .12];
+      x = mix(x, wx * w, intoName);
+      y = mix(y, wordY + wy, intoName);
+      x += d.wind * w * .23 * energy;
+      y += d.spread * h * .33 * energy + energy * Math.sin(d.angle + p * 5.2) * h * .09;
+      const targetX = ringX + Math.cos(d.angle) * r * d.radius;
+      const targetY = ringY + Math.sin(d.angle) * r * d.radius;
+      x = mix(x, targetX, arrive);
+      y = mix(y, targetY, arrive);
+      if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
+      const shadow = activeStyle(y + scrollY);
+      const faceLight = mix(.4 + .6 * ink[2], 1, fromPortrait);
+      const tint = d.tone < .10;
+      ctx.fillStyle = tint ? (shadow ? '#5649be' : '#9e91fb') : (shadow ? '#282637' : '#f1eeeb');
+      ctx.globalAlpha = Math.min(1, show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy));
+      const size = d.size * (1 + (.24 - d.brightness * .19) * energy);
+      ctx.fillRect(x, y, size, size);
     }
-    ctx.globalAlpha=1;
+    ctx.globalAlpha = 1;
   }
 
-  function schedule(){
-    if (!frame && !stopped()) frame = requestAnimationFrame(draw);
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
   }
-  function refresh(){ layout(); schedule(); }
-  addEventListener('scroll',schedule,{passive:true});
-  addEventListener('resize',refresh,{passive:true});
-  reduced.addEventListener('change',() => {
-    if (stopped()) {
-      if (frame) cancelAnimationFrame(frame);
-      frame=0;
-      ctx.clearRect(0,0,width,height);
-    } else refresh();
-  });
+  function refresh() { layout(); schedule(); }
+  if (picture?.complete) portraitInk = samplePortrait();
+  else picture?.addEventListener('load', () => { portraitInk = samplePortrait(); schedule(); }, { once: true });
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', refresh, { passive: true });
   addEventListener('portfolio-motion', refresh);
+  reduced.addEventListener('change', refresh);
   if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(document.querySelector('main'));
   refresh();
 })();
