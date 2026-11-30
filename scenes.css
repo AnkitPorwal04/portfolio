@@ -141,3 +141,5 @@ html.sand-ready::-webkit-scrollbar { display:none; }
 .profile-links .under:hover{color:var(--ink)}
 
 .figures .stat-dot{max-width:100%}
+
+.figures{overflow:clip}
