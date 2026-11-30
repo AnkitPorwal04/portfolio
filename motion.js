@@ -18,7 +18,18 @@ motionBox.addEventListener('change',()=>{customOff=!motionBox.checked;applySetti
 grainBox.addEventListener('change',applySettings);
 sys.addEventListener('change',applySettings);
 const settings=document.getElementById('display-settings');
-for(const id of ['display-toggle','footer-settings']) document.getElementById(id).addEventListener('click',()=>settings.showModal());
+const settingsButtons=['display-toggle','footer-settings'].map(id=>document.getElementById(id));
+for(const button of settingsButtons) button.addEventListener('click',()=>{
+  if(settings.open)return;
+  settings.showModal();
+  for(const b of settingsButtons)b.setAttribute('aria-expanded','true');
+});
+settings.addEventListener('close',()=>{for(const b of settingsButtons)b.setAttribute('aria-expanded','false');});
+settings.addEventListener('click',event=>{
+  if(event.target!==settings)return;
+  const rect=settings.getBoundingClientRect();
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)settings.close();
+});
 applySettings();
 
 function splitWords(target,wrapper){

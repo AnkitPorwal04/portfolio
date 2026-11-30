@@ -1,0 +1,87 @@
+/* Site navigation and utility panels share the portfolio's ink and indigo palette. */
+#menu {
+  inset:0; margin:0; width:100%; max-width:none; height:100%; max-height:none;
+  border:0; padding:0; border-radius:0; background:#0d0d0e;
+  overscroll-behavior:contain; overflow-x:hidden; isolation:isolate;
+}
+#menu[open] { animation:menu-enter .42s var(--ease) both }
+#menu::backdrop { background:#080808c2; backdrop-filter:none }
+html:has(#menu[open]) { overflow:hidden }
+@keyframes menu-enter { from {opacity:0;clip-path:inset(0 0 6% 0 round 0 0 4rem 4rem)} to {opacity:1;clip-path:inset(0)} }
+.menu-inner {
+  position:relative; min-height:100%; display:grid; grid-template-rows:auto 1fr auto;
+  padding:0 var(--pad); max-width:170rem; margin:auto; z-index:1;
+}
+.menu-head {
+  display:flex; align-items:center; justify-content:space-between; height:4.8rem;
+  border-bottom:1px solid var(--line); color:#ccc9cb; font-size:.87rem;
+}
+.menu-head .under:hover,.menu-social a:hover { color:#a9a0ff }
+#menu-links { display:grid; align-content:center; margin:0; padding:clamp(.75rem,2.7vh,2.4rem) 0; width:min(67%,56rem) }
+#menu-links a {
+  display:grid; grid-template-columns:clamp(3rem,7.5vw,7rem) minmax(0,auto) 1fr auto;
+  align-items:center; gap:0 .4rem; width:fit-content; max-width:100%; border:0; border-radius:.2rem;
+  padding:.1rem 0; color:var(--ink); font-size:clamp(1.8rem,min(4.25vw,5.65vh),4.7rem);
+  font-weight:730; letter-spacing:-.065em; line-height:1.05;
+  transition:color .25s var(--ease), transform .3s var(--ease);
+}
+#menu-links a small { font:.72rem/1 ui-monospace,monospace; letter-spacing:0; color:#aaa6ae }
+#menu-links a:hover,#menu-links a:focus-visible,#menu-links a[aria-current] {color:#a9a0ff}
+#menu-links a:hover {transform:translateX(.4rem)}
+.menu-cue { align-self:center; font: .75rem/1.3 ui-monospace,monospace; letter-spacing:0; color:#b9b5c4; opacity:0; transform:translateX(-.5rem); transition:opacity .2s,transform .25s; margin-inline:.55rem .9rem }
+#menu-links a:hover .menu-cue,#menu-links a:focus-visible .menu-cue {opacity:1;transform:none}
+.menu-image { position:absolute; pointer-events:none; z-index:-1; width:min(54vw,88svh,65rem); height:auto; right:4vw; bottom:0; }
+.menu-image img { filter:grayscale(1) brightness(.86) contrast(1.11); mask-image:linear-gradient(#000 85%,transparent 99%) }
+.menu-band { position:absolute; z-index:-2; bottom:12%; width:100%; overflow:hidden; pointer-events:none }
+.menu-band div { width:max-content; display:flex; animation:menu-marquee 35s linear infinite; font-size:clamp(7rem,16vw,24rem); line-height:1; font-weight:800; letter-spacing:-.075em; white-space:pre }
+.menu-band span { color:transparent; background:radial-gradient(circle,#c8baf847 22%,transparent 30%) 0 0/4px 4px; background-clip:text }
+@keyframes menu-marquee { to {transform:translateX(-50%)} }
+.menu-foot {display:flex; align-items:flex-end; gap:clamp(1.2rem,14vw,17rem); color:#b7b2ba; padding:0 4.5rem 2.05rem 0; font-size:.84rem}
+.menu-location {display:flex; gap:1rem; align-items:center; white-space:nowrap}
+.menu-location canvas {width:4.2rem;height:4.2rem}
+.menu-location strong {color:#eeedeb}
+.menu-location time {margin-left:.25rem; font-variant-numeric:tabular-nums}
+.menu-social {display:flex;gap:1rem;flex-wrap:wrap}
+.menu-dismiss {position:fixed;right:clamp(1rem,2.9vw,3.2rem);bottom:clamp(1rem,4.8vh,2.35rem);z-index:3}
+.menu-dismiss button {display:grid;place-items:center;width:3.45rem;height:3.45rem;padding:0;border:0;border-radius:50%;background:var(--purple);font:300 1.7rem/1 system-ui;color:#fff}
+.menu-dismiss button:hover {background:#7c71f4}
+#code-grid {display:none;position:fixed;inset:0 var(--pad);pointer-events:none;z-index:2;background:repeating-linear-gradient(90deg,#8276ff39 0 1px,#8174ff0b 1px calc(8.333% - 13px),transparent calc(8.333% - 13px) 8.333%)}
+html.code-active #code-grid {display:block}
+#code-panel {background:#111014f5;border-color:#e9ddff23;box-shadow:0 1rem 3.5rem #0008;animation:utility-enter .32s var(--ease) both}
+#code-panel .choices button[aria-pressed=true] {background:#443a91;color:white;border-color:#9d8bff75}
+#display-settings {
+  inset:auto 0 4.9rem; margin:0 auto; width:min(26rem,calc(100% - 2rem)); padding:1.15rem;
+  border-radius:.9rem; background:#151319f7; border-color:#ddd0ff2b;
+}
+#display-settings[open] {animation:utility-enter .31s var(--ease) both}
+#display-settings::backdrop {background:#0004;backdrop-filter:none}
+@keyframes utility-enter {from{opacity:0;transform:translateY(.45rem)}to{opacity:1;transform:none}}
+.settings-body label {display:flex;gap:.65rem;align-items:center}
+.settings-body label input {accent-color:#8b7bf7}
+.dock button[aria-expanded=true] {background:#5e52d5;color:#fff}
+.dock a.selected {background:#eeedeb;color:#151418}
+@media(max-width:740px) {
+  .menu-head {height:4.4rem}
+  #menu-links {width:100%; padding:2rem 0 1.45rem; align-content:start}
+  #menu-links a {grid-template-columns:2.45rem auto; min-height:2.6rem;font-size:clamp(1.85rem,8vw,2.8rem)}
+  .menu-cue {display:none}
+  .menu-image {width:min(78vw,27rem);right:0;bottom:0;opacity:.29}
+  .menu-band {bottom:17%;opacity:.8}
+  .menu-foot {display:grid;align-items:start;gap:.9rem;padding-bottom:1.45rem}
+  .menu-location {gap:.58rem}
+  .menu-location canvas {width:2.75rem;height:2.75rem}
+  .menu-dismiss button {width:2.95rem;height:2.95rem}
+  #code-grid {background-size:200% 100%}
+  #display-settings {bottom:4.35rem}
+}
+@media(max-height:650px) and (min-width:741px) {
+  #menu-links {padding:.95rem 0}
+  #menu-links a {font-size:clamp(1.4rem,5.8vh,2.75rem)}
+  .menu-foot {padding-bottom:1rem}
+  .menu-location canvas {width:3rem;height:3rem}
+}
+html.still #menu,html.still .menu-band div,html.still #code-panel,html.still #display-settings {animation:none}
+@media(prefers-reduced-motion:reduce) {
+  #menu,.menu-band div,#code-panel,#display-settings {animation:none!important}
+  #menu-links a,.menu-cue {transition:none}
+}

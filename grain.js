@@ -33,6 +33,7 @@
   let particles = [], anchors = [], portraitInk = [];
   let mobile = false, introAt = 0, over = false;
   let pointer = null, motionY = null, previousFrame = 0;
+  let heroTile, footerTile, heroStarted = null, footerStarted = null;
   const handoffEnd = 1.64;
   const photoOk = () => portraitInk.length > 500;
   const cut = (x) => Math.max(0, Math.min(1, x));
@@ -81,7 +82,7 @@
     return points.sort((a,b) => a[0] - b[0]);
   }
 
-  function sampleName(footer = false) {
+  function sampleName() {
     // Sample our own letters; each mark remains independent, rather than fading a text layer.
     const [mask, pen] = makeSampler();
     if (!pen) return [];
@@ -93,17 +94,10 @@
     pen.textAlign = 'center';
     pen.fillStyle = '#fff';
     const wordmark = 'Ankit Porwal';
-    if (footer) {
-      const edge = Math.max(16,Math.min(w * .05,64));
-      f *= Math.min(1, (w - 2 * edge) / pen.measureText(wordmark).width);
-      pen.font = '750 ' + f + 'px "Helvetica Neue", Arial, sans-serif';
-      pen.fillText(wordmark, w * .5, mask.height * .52);
-    } else {
-      const repeat = pen.measureText(wordmark).width + f * .64;
-      for (let i = -1; i <= 1; i++) {
-        pen.fillText(wordmark, w * .5 + i * repeat, mask.height * .52);
-        pen.fillText('·', w * .5 + (i + .5) * repeat, mask.height * .52);
-      }
+    const repeat = pen.measureText(wordmark).width + f * .64;
+    for (let i = -1; i <= 1; i++) {
+      pen.fillText(wordmark, w * .5 + i * repeat, mask.height * .52);
+      pen.fillText('·', w * .5 + (i + .5) * repeat, mask.height * .52);
     }
     const nw = mask.width, nh = mask.height;
     const data = pen.getImageData(0, 0, nw, nh).data;
@@ -114,6 +108,48 @@
       }
     }
     return points;
+  }
+
+  // Cache one stippled wordmark tile, then loop it without painting every dot again.
+  function makeNameTile(footer) {
+    const [tile, pen] = makeSampler();
+    if (!pen) return null;
+    const size = Math.min(h * (footer ? .205 : .218), w * (footer ? .157 : .165));
+    const font = '750 ' + size + 'px "Helvetica Neue", Arial, sans-serif';
+    pen.font = font;
+    const label = 'Ankit Porwal';
+    const wordWidth = pen.measureText(label).width;
+    tile.width = Math.ceil(wordWidth + size * .92);
+    tile.height = Math.ceil(size * 1.22);
+    pen.font = font;
+    pen.textBaseline = 'middle';
+    pen.fillStyle = '#fff';
+    pen.fillText(label, size * .16, tile.height * .52);
+    pen.beginPath();
+    pen.arc(wordWidth + size * .52, tile.height * .50, size * .062, 0, Math.PI * 2);
+    pen.fill();
+    const {width, height} = tile;
+    const rgba = pen.getImageData(0, 0, width, height).data;
+    pen.clearRect(0, 0, width, height);
+    const next = rng(footer ? 10817 : 80251);
+    for (let y=1; y<height; y+=2) for (let x=1; x<width; x+=2) {
+      if (rgba[(y * width + x) * 4 + 3] < 135 || next() < .14) continue;
+      const tone = next();
+      pen.globalAlpha = .45 + tone * .55;
+      pen.fillStyle = tone > .9 ? '#a294ff' : '#eae6ee';
+      const radius = .85 + next() * 1.25;
+      pen.fillRect(x + next() - .5, y + next() - .5, radius, radius);
+    }
+    return {tile, width, height, wordWidth, size};
+  }
+
+  function drawNameTile(mark, centerY, offset, alpha) {
+    if (!mark || alpha < .01) return;
+    const origin = (w - mark.wordWidth) * .5 - mark.size * .16 - offset;
+    const start = ((origin % mark.width) + mark.width) % mark.width - mark.width;
+    ctx.globalAlpha = alpha;
+    for (let x=start; x<w; x+=mark.width) ctx.drawImage(mark.tile, x, centerY - mark.height * .5);
+    ctx.globalAlpha = 1;
   }
 
   const direction = angle => ({ angle, cos: Math.cos(angle), sin: Math.sin(angle) });
@@ -135,7 +171,9 @@
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const letters = sampleName(), footerInk = sampleName(true);
+    const letters = sampleName();
+    heroTile = makeNameTile(false);
+    footerTile = makeNameTile(true);
     const count = mobile ? 5400 : 15400;
     const next = rng(27914);
     particles = Array.from({length: count}, (_, i) => {
@@ -143,7 +181,6 @@
       return {
         u,
         word: letters[Math.min(letters.length - 1, Math.floor(u * letters.length))],
-        footer: footerInk[Math.min(footerInk.length - 1, Math.floor(u * footerInk.length))],
         spread: (next() + next() + next() - 1.5) / 1.5,
         wind: next() * 2 - 1,
         ...direction(next() * Math.PI * 2),
@@ -173,6 +210,9 @@
       root.classList.remove('journey-end');
       motionY = null;
       previousFrame = 0;
+      heroStarted = footerStarted = null;
+      delete canvas.dataset.heroMarquee;
+      delete canvas.dataset.footerMarquee;
       canvas.dataset.phase = 'still';
       return;
     }
@@ -183,7 +223,7 @@
     const delta = actualY - (motionY ?? actualY);
     const dt = Math.min(48, Math.max(1, timestamp - previousFrame));
     motionY = motionY === null || Math.abs(delta) < .35 || Math.abs(delta) > h * .8
-      ? actualY : motionY + delta * (1 - Math.exp(-dt / 34));
+      ? actualY : motionY + delta * (1 - Math.exp(-dt / 45));
     previousFrame = timestamp;
     if (motionY !== actualY) schedule();
     const y = motionY;
@@ -191,17 +231,24 @@
     const p = y / viewportHero;
     const fade = ease(.25, .51, p);
     const animatedPortrait = photoOk();
-    const blend = animatedPortrait && introAt ? ease(0, 950, timestamp - introAt) : 1;
+    const blend = animatedPortrait && introAt ? ease(0, 1050, timestamp - introAt) : 1;
     const portraitBase = animatedPortrait ? (mobile ? .27 : .17) * blend : 1;
     hero.style.setProperty('--portrait-solid', ((1 - fade) * portraitBase).toFixed(3));
     hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
     const fromPortrait = ease(.25, .43, p);
-    const intoName = ease(.43, .66, p);
-    const dissolve = ease(.71, 1.025, p);
-    const arrive = ease(.94, 1.43, p);
+    const intoName = ease(.43, .68, p);
+    const dissolve = ease(.74, 1.075, p);
+    const arrive = ease(.98, 1.46, p);
     const handoff = ease(1.31, handoffEnd, p);
-    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .74 ? 'name' : p < 1.27 ? 'scatter' : p < handoffEnd ? 'seal' : 'rail';
-    if (p >= handoffEnd) { drawJourney(y, shift); return; }
+    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .82 ? 'name' : p < 1.27 ? 'scatter' : p < handoffEnd ? 'seal' : 'rail';
+    if (p >= handoffEnd) {
+      heroStarted = null;
+      delete canvas.dataset.heroMarquee;
+      drawJourney(y, shift, timestamp);
+      return;
+    }
+    footerStarted = null;
+    delete canvas.dataset.footerMarquee;
     if (p >= 1.31) canvas.dataset.journey = 'About';
     else delete canvas.dataset.journey;
     delete canvas.dataset.journeyDots;
@@ -218,7 +265,19 @@
     const stride = mobile ? 3 : 4;
     const journeyShade = activeStyle(y + h * .55);
     const lineY = h * mix(.705, .455, ease(.27, .65, p));
-    const wordY = h * .455 - h * .245 * dissolve;
+    const wordY = Math.min(h * .455 - h * .245 * dissolve,
+      viewportHero - y - (heroTile?.height || h * .25) * .39);
+    const nameOpacity = heroTile ? ease(.49, .65, p) * (1 - ease(.76, .94, p)) : 0;
+    if (nameOpacity > .01) {
+      heroStarted ??= timestamp;
+      const offset = (timestamp - heroStarted) * (mobile ? .032 : .046) + (p - .49) * w * .8;
+      drawNameTile(heroTile, wordY, offset, nameOpacity);
+      canvas.dataset.heroMarquee = offset.toFixed(1);
+      schedule();
+    } else {
+      heroStarted = null;
+      delete canvas.dataset.heroMarquee;
+    }
     const energy = Math.sin(Math.PI * dissolve);
     const show = (animatedPortrait ? Math.max(.30 + .70 * blend, fade) : ease(.25, .38, p));
     const photoPhase = (1 - ease(.24, .45, p));
@@ -229,7 +288,7 @@
     const tintThreshold = mix(.055, .1, fromPortrait);
     const burstPhase = p * 5.2;
 
-    for (let i = 0; i < particles.length; i++) {
+    for (let i = 0; nameOpacity < .997 && i < particles.length; i++) {
       const d = particles[i];
       const carried = i % stride === 0;
       const presence = i % 2 && thinning > 0 ? ease(thinning - .10, thinning + .01, d.tone) : 1;
@@ -265,7 +324,7 @@
       const shadow = activeStyle(py + y);
       const faceLight = fromPortrait === 1 ? 1 : mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
       const tint = d.tone < tintThreshold;
-      const alpha = show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy) * presence;
+      const alpha = show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy) * presence * (1 - nameOpacity);
       const carryAlpha = carried ? (d.brightness * .67 + .31) * .70 : 0;
       const size = mix(1.19 - photoPhase*.12 + (.24 - d.brightness * .19) * energy, mobile ? .78 : .83, handoff) * d.size;
       // One mark per particle: thin into the journey without superimposing a
@@ -303,7 +362,7 @@
     return d.tone < .23 ? (shade ? '#6656c5' : '#aca0ff') : (shade ? '#45424b' : '#e4dee8');
   }
 
-  function drawJourney(y, shift) {
+  function drawJourney(y, shift, timestamp) {
     if (route.length < 2) return;
     let index = 0;
     while (index < route.length - 2 && y >= route[index+1].y) index++;
@@ -315,9 +374,22 @@
     const signatureRect = isEnding ? signature?.getBoundingClientRect() : null;
     const writingName = Boolean(signatureRect && signatureRect.top < h);
     const nameFlow = writingName ? cut((h - signatureRect.top - shift) / Math.max(1, signatureRect.height)) : 0;
-    if(writingName) canvas.dataset.signatureFlow = nameFlow.toFixed(3);
-    else delete canvas.dataset.signatureFlow;
-    root.classList.toggle('journey-end', writingName);
+    const footerOpacity = writingName && footerTile ? ease(0, .72, nameFlow) : 0;
+    if (writingName && footerTile) {
+      footerStarted ??= timestamp;
+      const center = Math.min(signatureRect.top + shift + signatureRect.height * .58,
+        h - Math.max(mobile ? 104 : 132, signatureRect.height * .53));
+      const offset = (timestamp - footerStarted) * (mobile ? .027 : .040) + nameFlow * w * .19;
+      drawNameTile(footerTile, center, offset, footerOpacity);
+      canvas.dataset.signatureFlow = nameFlow.toFixed(3);
+      canvas.dataset.footerMarquee = offset.toFixed(1);
+      schedule();
+    } else {
+      footerStarted = null;
+      delete canvas.dataset.footerMarquee;
+      delete canvas.dataset.signatureFlow;
+    }
+    root.classList.toggle('journey-end', Boolean(writingName && footerTile));
     canvas.dataset.journey = (t >= .5 ? b : a).label;
     const width = mobile ? w * .72 : w * .62;
     const depth = mobile ? h * .155 : h * .18;
@@ -365,42 +437,21 @@
         const split = Math.sin(phi * .7) * depth * .18;
         return [x, bottom - Math.sin(d.u * Math.PI) * depth * .6 + (d.tone > .53 ? split : -split) + d.spread * 34, .43];
       }
-      const [nx, ny] = d.footer || d.word || [d.u,d.spread * h * .08];
-      const sy = signatureRect
-        ? Math.min(signatureRect.top + shift + signatureRect.height * .58, h - Math.max(mobile ? 104 : 96, signatureRect.height * .42))
-        : bottom;
-      const scale = signatureRect ? Math.min(1, signatureRect.height / (h * .21)) : 1;
-      return [nx * w, sy + ny * scale, .94];
+      return [x, bottom, .4];
     }
 
     let painted = 0;
-    const stride = writingName ? 1 : mobile ? 3 : 4;
-    for (let i = 0; i < particles.length; i += stride) {
+    const stride = mobile ? 3 : 4;
+    for (let i = 0; footerOpacity < .997 && i < particles.length; i += stride) {
       const d = particles[i];
-      if (writingName && i % 3 && d.brightness > nameFlow + .06) continue;
-      const from = position(a, d), to = position(b, d);
+      const from = position(a, d);
       let px, py, alpha;
-      if (b.shape === 'letters') {
-        // Each column gets a later arrival. Particles sweep in from its left,
-        // then settle on the glyph as the wave travels towards the last letter.
-        const targetX = to[0] / w;
-        const gate = targetX * .77;
-        const landing = ease(gate - .055, gate + .15, nameFlow);
-        const approach = Math.sin(Math.PI * landing);
-        const head = w * cut(nameFlow / .83);
-        const sx = Math.min(to[0] - 4, Math.min(head,from[0]) - w * (.06 + .23 * (1 - d.radius)));
-        px = mix(sx, to[0], landing) - approach * w * .035;
-        const lane = to[1] + d.spread * (mobile ? 26 : 42);
-        const intoLane = ease(0,.22,nameFlow);
-        py = mix(mix(from[1],lane,intoLane), to[1], landing) + approach * (d.spread * 17 + 6);
-        const presence = ease(gate - .15, gate + .065, nameFlow);
-        const halo = approach * .25;
-        alpha = mix(.38, .96, landing) * presence + halo;
-        // Retain the approaching cloud before the name itself enters the screen.
-        if (!writingName) {
-          px = from[0]; py = from[1]; alpha = from[2];
-        }
+      if (isEnding) {
+        px = from[0] - footerOpacity * w * .23;
+        py = from[1] + footerOpacity * (signatureRect ? signatureRect.top - from[1] : 0);
+        alpha = from[2] * (1 - footerOpacity);
       } else {
+        const to = position(b, d);
         px = mix(from[0], to[0], t) + d.wind * bloom * w * .082;
         py = mix(from[1], to[1], t) + Math.sin(d.angle + phi) * bloom * h * .064;
         alpha = mix(from[2], to[2], t);

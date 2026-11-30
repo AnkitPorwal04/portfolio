@@ -6,12 +6,24 @@ const chapters = [...document.querySelectorAll('.chapter')];
 const rail = document.querySelector('.rail');
 const menu = $('menu');
 const caseStudy = $('case');
+const menuTriggers=[...document.querySelectorAll('.menu-trigger')];
+const sectionNav={
+ top:['Home','Start here'],about:['About','Who I am'],services:['Services','What I do'],
+ work:['Work','Four projects'],building:['Lab','Hands-on demos'],experience:['Experience','Since 2024'],
+ motto:['Motto','A rule I work by'],writing:['Writing','Field notes on AI'],
+ questions:['Questions','Ask about my work'],contact:['Contact','Get in touch']
+};
 const sectionLink = (section,i,inMenu) => {
   const a=el('a', '');
   const label=section.dataset.label;
   a.href='#'+(section.id||'top');
   a.setAttribute('aria-label',label);
-  if(inMenu) a.append(el('small',String(i).padStart(2,'0')), el('span',label));
+  if(inMenu) {
+    const [title,detail]=sectionNav[section.id||'top'];
+    const cue=el('span',detail+' ↗');cue.className='menu-cue';cue.setAttribute('aria-hidden','true');
+    a.setAttribute('aria-label',title);
+    a.append(el('small','('+String(i).padStart(2,'0')+')'),el('span',title),cue);
+  }
   else a.append(el('span',label));
   return a;
 };
@@ -19,9 +31,20 @@ const railLinks=chapters.map((s,i)=>sectionLink(s,i,false));
 rail.append(...railLinks);
 const ticks = chapters.map(()=>document.createElement('i'));
 document.querySelector('.mobile-ticks')?.append(...ticks);
-$('menu-links').append(...chapters.map((s,i)=>sectionLink(s,i,true)));
-document.querySelectorAll('.menu-trigger').forEach(b => b.addEventListener('click',()=>menu.showModal()));
-$('menu-links').addEventListener('click',e=>{if(e.target.closest('a'))menu.close();});
+const menuLinks=chapters.map((s,i)=>sectionLink(s,i,true));
+$('menu-links').append(...menuLinks);
+for (const button of menuTriggers) button.addEventListener('click',()=>{
+  if(menu.open)return;
+  menu.showModal();
+  for(const b of menuTriggers)b.setAttribute('aria-expanded','true');
+  drawMenuGlobe();
+});
+menu.addEventListener('close',()=>{for(const b of menuTriggers)b.setAttribute('aria-expanded','false');});
+menu.addEventListener('click',e=>{
+  const a=e.target.closest('a');
+  if(!a||!a.hash||a.origin!==location.origin||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  menu.close();
+});
 for(const d of [menu,caseStudy]) d.addEventListener('click',e=>{if(e.target!==d)return;const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close();});
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const motionOff={get matches(){return reducedMotion.matches||root.classList.contains('still');}};
@@ -42,6 +65,7 @@ function scrollUpdate(){
   if(next!==current){
     chapters[current]?.classList.remove('current');chapters[next].classList.add('current');
     railLinks[current]?.removeAttribute('aria-current');railLinks[next].setAttribute('aria-current','true');
+    menuLinks[current]?.removeAttribute('aria-current');menuLinks[next].setAttribute('aria-current','location');
     ticks[current]?.classList.remove('is-here');ticks[next]?.classList.add('is-here');
     document.querySelector('.chapter-tag').textContent=chapters[next].dataset.label;
     current=next;
@@ -86,20 +110,21 @@ function inside(x,y,poly){
 const canvas=$('earth'), ctx=canvas.getContext('2d');
 const rad=Math.PI/180, earth=[];
 for(let lat=-75;lat<=81;lat+=3.2)for(let lon=-180;lon<180;lon+=3.2/Math.max(.29,Math.cos(lat*rad)))earth.push([lat*rad,lon*rad,land.some(poly=>inside(lon,lat,poly))]);
-function globe(angle){
- if(!ctx)return;
+function globe(angle, pen = ctx){
+ if(!pen)return;
  const cx=48,cy=48,r=44,tilt=.32;
- ctx.clearRect(0,0,96,96);
- ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.strokeStyle='#8a878a85';ctx.lineWidth=.6;ctx.stroke();
+ pen.clearRect(0,0,96,96);
+ pen.beginPath();pen.arc(cx,cy,r,0,2*Math.PI);pen.strokeStyle='#8a878a85';pen.lineWidth=.6;pen.stroke();
  const project=(lat,lon)=>{
   const phi=lon-angle,y=Math.sin(lat),z=Math.cos(lat)*Math.cos(phi),x=Math.cos(lat)*Math.sin(phi);
   return [cx+x*r,cy-(y*Math.cos(tilt)-z*Math.sin(tilt))*r,z*Math.cos(tilt)+y*Math.sin(tilt)];
  };
- for(const [lat,lon,isLand] of earth){const [x,y,z]=project(lat,lon);if(z<0)continue;ctx.fillStyle=isLand?(z>.4?'#b8b7b4':'#858482'):'#3a393c';const size=isLand?1.1:.49;ctx.fillRect(x,y,size,size);}
+ for(const [lat,lon,isLand] of earth){const [x,y,z]=project(lat,lon);if(z<0)continue;pen.fillStyle=isLand?(z>.4?'#b8b7b4':'#858482'):'#3a393c';const size=isLand?1.1:.49;pen.fillRect(x,y,size,size);}
  const [x,y,z]=project(28.46*rad,77.03*rad);
- if(z>0){ctx.strokeStyle='#8b82fa';ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a69eff';ctx.beginPath();ctx.arc(x,y,1.6,0,Math.PI*2);ctx.fill();}
+ if(z>0){pen.strokeStyle='#8b82fa';pen.beginPath();pen.arc(x,y,4.5,0,Math.PI*2);pen.stroke();pen.fillStyle='#a69eff';pen.beginPath();pen.arc(x,y,1.6,0,Math.PI*2);pen.fill();}
 }
 globe(68*rad);
+function drawMenuGlobe(){ globe(68*rad,$('menu-earth').getContext('2d')); }
 setInterval(()=>{if(!motionOff.matches&&current===0&&!document.hidden)globe(68*rad+Math.sin(performance.now()/6500)*.37);},125);
 const examples={
  quick:['Hi!','System 1 · fast model','The greeting fixture is classified as a simple request.'],
@@ -187,7 +212,7 @@ if('PerformanceObserver' in window){
 const code=$('code-panel'),toggle=$('code-toggle');
 const sourceButtons=[...document.querySelectorAll('[data-code-source]')];
 const sourceMeta={
- grain:['particle renderer','A single field of dots moves from the portrait through each chapter and writes the footer signature from left to right.'],
+ grain:['particle renderer','A single field of dots moves from the portrait through each chapter and carries the name into right-to-left particle carousels in the hero and footer.'],
  sand:['reading progress','Falling grains settle into a pile whose height tracks how far you’ve scrolled.']
 };
 let activeSource='grain', requestNo=0;
@@ -202,7 +227,7 @@ function loadCode(key){
  $('code-description').textContent=description;
  $('code-source-link').href='https://github.com/AnkitPorwal04/portfolio/blob/main/'+key+'.js';
  sourceButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.codeSource===key)));
- if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v=edition-space').then(r=>{
+ if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v='+ (key==='grain'?'marquee':'flow')).then(r=>{
    if(!r.ok)throw new Error('Source unavailable');
    return r.text();
  }));
@@ -230,4 +255,4 @@ function setCode(open){
 }
 toggle.addEventListener('click',()=>setCode(code.hidden));
 $('close-code').addEventListener('click',()=>setCode(false));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!code.hidden&&!menu.open&&!caseStudy.open)setCode(false);});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!code.hidden&&!menu.open&&!caseStudy.open&&!$('display-settings').open)setCode(false);});
