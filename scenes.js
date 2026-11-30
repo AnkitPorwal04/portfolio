@@ -2,7 +2,7 @@
 
 (() => {
   const root = document.documentElement;
-  const desktop = matchMedia('(min-width: 850px) and (min-height: 620px)');
+  const cinematic = matchMedia('(min-height: 620px)');
   const still = () => root.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const decks = [];
   const clamp = v => Math.min(1, Math.max(0, v));
@@ -19,7 +19,7 @@
     parent.append(e);
     return e;
   }
-  function art(host, count, isWork) {
+  function art(host, count, isWork, flow) {
     const color = ['#9b91fe','#73ddbd','#7eaaff','#e099e4','#a09afa','#f0ba9a'][count % 6];
     const svg = ink(host,'svg',{viewBox:'0 0 500 320','aria-hidden':'true'});
     for (let i=0;i<24;i++) {
@@ -43,15 +43,27 @@
       const x=(i*107+71)%476+12, y=(i*53+47)%280+20;
       ink(group,'circle',{cx:x,cy:y,r:i%5===0?2.8:1.15,fill:color,opacity:.25+(i%6)*.11});
     }
+    if(flow?.length){
+      const labels=ink(svg,'g',{class:'scene-schematic'});
+      for(const [i,text] of flow.entries()){
+        const x=250+(i%2===0?-1:1)*113,y=88+Math.floor(i/2)*125;
+        const rect={x:x-84,y:y-19,width:168,height:38,rx:8};
+        ink(labels,'rect',{...rect,fill:'#161524','fill-opacity':'.94',stroke:color,'stroke-opacity':'.55'});
+        const tag=ink(labels,'text',{x,y:y+4,'text-anchor':'middle',fill:'#f2eef9'});
+        tag.textContent=text;
+      }
+    }
   }
-  function createDeck(list, entries, isWork) {
+  function createDeck(list, entries, type) {
     if (!list || !entries.length) return;
-    const host = make('div', 'scroll-scene ' + (isWork?'project-scene':'service-scene'));
+    const isWork = type === 'project', isProcess = type === 'process';
+    const host = make('div', 'scroll-scene ' + type + '-scene');
     const stage = make('div','scene-stage');
     const frame = make('div','scene-frame'), copy = make('div','scene-copy'), image=make('div','scene-visual');
-    stage.setAttribute('aria-label', isWork?'Project gallery':'What I do, chapter by chapter');
-    const tag=make('p','scene-kicker',isWork?'Projects I’ve built':'From a real issue to a reliable score.');
+    stage.setAttribute('aria-label', isWork?'Project gallery':isProcess?'How I review a run':'What I do, chapter by chapter');
+    const tag=make('p','scene-kicker',isWork?'Projects I’ve built':isProcess?'How I review a run':'From a real issue to a reliable score.');
     const number=make('span','scene-number');
+    number.setAttribute('aria-hidden','true');
     const headline=make('h3','scene-title');
     const detail=make('p','scene-description');
     const meta=make('p','scene-meta');
@@ -64,9 +76,9 @@
     frame.append(copy,image);
     const bar=make('div','scene-steps');
     bar.setAttribute('role','group');
-    bar.setAttribute('aria-label',isWork?'Jump between projects':'Jump between capabilities');
+    bar.setAttribute('aria-label',isWork?'Jump between projects':isProcess?'Jump between review steps':'Jump between capabilities');
     const skip=make('a','scene-skip','Skip to the next section');
-    skip.href=isWork?'#building':'#process';
+    skip.href=isWork?'#building':isProcess?'#work':'#process';
     stage.append(make('div','scene-heading'),frame,bar,skip);
     stage.firstElementChild.append(tag,number);
     host.append(stage);
@@ -83,16 +95,16 @@
       detail.textContent = cur.desc;
       meta.textContent = cur.meta;
       number.textContent = String(index+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');
-      image.replaceChildren(label); art(image,index,isWork);
+      image.replaceChildren(label); art(image,index,isWork,cur.item ? projects[cur.item.dataset.project]?.flow : null);
       label.textContent = cur.meta || 'AI infrastructure';
       for (const [i,t] of buttons.entries()) t.setAttribute('aria-pressed',String(i===index));
       frame.classList.remove('scene-enter'); void frame.offsetWidth; frame.classList.add('scene-enter');
     };
     const buttons=entries.map((item,i)=>{
-      const b=make('button','scene-step');b.type='button';b.append(make('small',null,String(i+1).padStart(2,'0')),make('span',null,item.name));
+      const b=make('button','scene-step');b.type='button';b.setAttribute('aria-label',item.name);b.append(make('small',null,String(i+1).padStart(2,'0')),make('span',null,item.name));
       b.addEventListener('click',()=>{
         choose(i);
-        if(!desktop.matches||still()) return;
+        if(!cinematic.matches||still()) return;
         const runway=Math.max(0,host.offsetHeight-stage.offsetHeight);
         const y=scrollY+host.getBoundingClientRect().top+(i+.5)*runway/entries.length-12;
         window.scrollTo({top:y,behavior:'instant'});
@@ -100,14 +112,23 @@
       bar.append(b);return b;
     });
     open.addEventListener('click',()=>{ if(isWork && selected>=0) entries[selected].item.click(); });
+    bar.addEventListener('keydown',e=>{
+      const index=buttons.indexOf(e.target);
+      if(index<0||!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      const i=e.key==='Home'?0:e.key==='End'?buttons.length-1:(index+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+      buttons[i].focus({preventScroll:true});buttons[i].click();
+    });
     choose(0);
     decks.push({host,stage,render(){
-      if(!desktop.matches||still()) return;
+      if(!cinematic.matches||still()) return;
       const pos=12-host.getBoundingClientRect().top;
       const total=Math.max(1,host.offsetHeight-stage.offsetHeight);
       const p=clamp(pos/total);
       host.style.setProperty('--scene-progress',p.toFixed(3));
-      choose(Math.min(entries.length-1,Math.floor(p * entries.length)));
+      const index=Math.min(entries.length-1,Math.floor(p * entries.length));
+      host.style.setProperty('--scene-local',clamp(p*entries.length-index).toFixed(3));
+      choose(index);
     }});
   }
   const service=document.querySelector('.service-grid');
@@ -115,33 +136,45 @@
   if(service){
     const intro=service.parentElement.querySelector(':scope > .display');
     intro?.classList.add('scene-fallback');
-    createDeck(service,[...service.querySelectorAll('article')].map(item=>({name:item.querySelector('h4').textContent,desc:item.querySelector('p').textContent,meta:''})),false);
+    createDeck(service,[...service.querySelectorAll('article')].map(item=>({name:item.querySelector('h4').textContent,desc:item.querySelector('p').textContent,meta:''})),'service');
   }
   if(project){
     for(const e of project.parentElement.querySelectorAll(':scope > .display, :scope > .lede'))e.classList.add('scene-fallback');
-    createDeck(project,[...project.querySelectorAll('[data-project]')].map(item=>({name:item.querySelector('strong').textContent,desc:item.querySelector('span span').textContent,meta:[...item.querySelector('.row-meta').childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' · '),item})),true);
+    createDeck(project,[...project.querySelectorAll('[data-project]')].map(item=>({name:item.querySelector('strong').textContent,desc:item.querySelector('span span').textContent,meta:[...item.querySelector('.row-meta').childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' · '),item})),'project');
   }
 
   const process=document.querySelector('.process');
-  if(process) process.id='process';
-  const processSteps=[...document.querySelectorAll('.process li')];
+  if(process) {
+    process.id='process';
+    const steps = [
+      'Turn the issue into observable behavior so a green result means something.',
+      'Pin dependencies and check that a clean run starts from the same baseline.',
+      'Look for meaningful assertions, edge cases and regressions before grading the patch.',
+      'Run the patch and the same verifier in the isolated environment.',
+      'Compare the test result with what the agent actually saw and did.',
+      'Record what the evidence supports and what the run cannot tell us.'
+    ];
+    const list=process.querySelector('ol');
+    process.querySelector('h3')?.classList.add('scene-fallback');
+    createDeck(list,[...list.children].map((item,i)=>({name:item.textContent,desc:steps[i],meta:''})),'process');
+  }
+  let lastMode;
   let framePending=0;
   function update(){
     framePending=0;
-    root.classList.toggle('cinema-ready', !still());
-    for(const deck of decks)deck.render();
-    if(process && !still()){
-      const rect=process.getBoundingClientRect();
-      const p=clamp((innerHeight*.88-rect.top)/(innerHeight*.58));
-      process.style.setProperty('--process-fill',p.toFixed(3));
-      for(const [i,e] of processSteps.entries())e.classList.toggle('step-reached',p>i/processSteps.length);
+    const active = !still() && cinematic.matches;
+    if(active !== lastMode){
+      lastMode = active;
+      root.classList.toggle('cinema-ready', active);
+      dispatchEvent(new Event('portfolio-layout'));
     }
+    for(const deck of decks)deck.render();
   }
   function schedule(){ if(!framePending) framePending=requestAnimationFrame(update); }
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule,{passive:true});
   addEventListener('portfolio-motion',schedule);
-  desktop.addEventListener('change',schedule);
+  cinematic.addEventListener('change',schedule);
   schedule();
 
   const lab = document.querySelector('.lab-grid');

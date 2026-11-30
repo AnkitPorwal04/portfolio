@@ -102,7 +102,7 @@
     viewportHero = heroLayout?.offsetHeight || h;
     anchors = chapters.map(el => ({
       y: el.getBoundingClientRect().top + scrollY,
-      light: el.classList.contains('light') && !(root.classList.contains('cinema-ready') && w>=850 && h>=620 && (el.id==='services'||el.id==='work'))
+      light: el.classList.contains('light') && !(root.classList.contains('cinema-ready') && (el.id==='services'||el.id==='work'))
     }));
     if (!geometryChanged) return;
     dpr = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.7);
@@ -234,6 +234,7 @@
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', refresh, { passive: true });
   addEventListener('portfolio-motion', refresh);
+  addEventListener('portfolio-layout', refresh);
   reduced.addEventListener('change', refresh);
   if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(document.querySelector('main'));
   refresh();

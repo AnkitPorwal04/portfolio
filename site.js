@@ -17,6 +17,8 @@ const sectionLink = (section,i,inMenu) => {
 };
 const railLinks=chapters.map((s,i)=>sectionLink(s,i,false));
 rail.append(...railLinks);
+const ticks = chapters.map(()=>document.createElement('i'));
+document.querySelector('.mobile-ticks')?.append(...ticks);
 $('menu-links').append(...chapters.map((s,i)=>sectionLink(s,i,true)));
 document.querySelectorAll('.menu-trigger').forEach(b => b.addEventListener('click',()=>menu.showModal()));
 $('menu-links').addEventListener('click',e=>{if(e.target.closest('a'))menu.close();});
@@ -40,6 +42,7 @@ function scrollUpdate(){
   if(next!==current){
     chapters[current]?.classList.remove('current');chapters[next].classList.add('current');
     railLinks[current]?.removeAttribute('aria-current');railLinks[next].setAttribute('aria-current','true');
+    ticks[current]?.classList.remove('is-here');ticks[next]?.classList.add('is-here');
     document.querySelector('.chapter-tag').textContent=chapters[next].dataset.label;
     current=next;
   }
@@ -199,7 +202,7 @@ function loadCode(key){
  $('code-description').textContent=description;
  $('code-source-link').href='https://github.com/AnkitPorwal04/portfolio/blob/main/'+key+'.js';
  sourceButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.codeSource===key)));
- if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v=sand-v1').then(r=>{
+ if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v=final-scenes').then(r=>{
    if(!r.ok)throw new Error('Source unavailable');
    return r.text();
  }));

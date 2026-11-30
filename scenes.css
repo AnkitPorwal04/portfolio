@@ -30,18 +30,6 @@ html.sand-ready::-webkit-scrollbar { display:none; }
 .scene-step[aria-pressed=true]{border-color:#9c91ff;color:#fff}
 .scene-step:hover{color:#fff}
 .scene-skip{width:max-content;margin:.55rem 0 0;font-size:.84rem;color:var(--quiet);text-decoration:underline;text-underline-offset:.24em}
-@media(min-width:850px) and (min-height:620px) and (prefers-reduced-motion:no-preference) {
-  .cinema-ready:not(.still) :is(#services,#work){--ink:#efedeb;--quiet:#b6b4b7;--line:#ffffff24;color:var(--ink);background:#111;color-scheme:dark}
-  .cinema-ready:not(.still) :is(#services,#work).light::before{filter:none;mix-blend-mode:screen}
-  .cinema-ready:not(.still) .scene-fallback{display:none}
-  .cinema-ready:not(.still) .scroll-scene{display:block;height:285svh}
-  .cinema-ready:not(.still) .project-scene{height:243svh}
-  .cinema-ready:not(.still) .scene-stage{position:sticky;top:12px;height:calc(100svh - 40px);max-height:58rem;display:flex;flex-direction:column;justify-content:space-between;padding:1.15rem 0 3.55rem}
-  .cinema-ready:not(.still) #services .process{margin-top:1rem;scroll-margin-top:1.25rem}
-}
-.process ol{position:relative}
-.cinema-ready:not(.still) .process li.step-reached{border-color:#8b7dee;transition:border-color .3s ease}
-.cinema-ready:not(.still) .process li.step-reached::before{color:#a99dff}
 .lab-grid.lab-accordion{display:flex;align-items:stretch;gap:clamp(.65rem,1.6vw,1.4rem);margin-bottom:1rem}
 .lab-accordion .module{flex:1;min-width:0;min-height:26rem;padding:0;border-radius:.8rem;overflow:hidden;transition:flex .55s var(--ease),background-color .4s}
 .lab-accordion .module[data-open=true]{flex:5.3;background:#222043;border-color:#7164d970}
@@ -57,3 +45,71 @@ html.sand-ready::-webkit-scrollbar { display:none; }
 @media(min-width:850px){.lab-accordion .module[data-open=false] .lab-toggle{height:100%;justify-content:space-between;align-items:start}
 .lab-accordion .module[data-open=false] .lab-toggle span{position:absolute;bottom:1.1rem;left:.6rem;writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(1.6rem,3.6vw,3.5rem);white-space:nowrap;line-height:1;letter-spacing:-.07em}}
 @media(max-width:849px){.lab-grid.lab-accordion{display:grid;grid-template-columns:1fr}.lab-accordion .module{min-height:0}.lab-toggle{padding:.94rem}.lab-content .module-top{display:none}}
+
+/* The reference uses the scroll scenes on touch widths too. Keep each to one
+   screen, with explicit step buttons and a skip link rather than trapping scroll. */
+@media (min-height:620px) and (prefers-reduced-motion:no-preference) {
+  .cinema-ready:not(.still) :is(#services,#work) {
+    --ink:#efedeb; --quiet:#b6b4b7; --line:#ffffff24;
+    color:var(--ink); background:#111; color-scheme:dark;
+  }
+  .cinema-ready:not(.still) :is(#services,#work).light::before {filter:none;mix-blend-mode:screen}
+  .cinema-ready:not(.still) .scene-fallback {display:none}
+  .cinema-ready:not(.still) .scroll-scene {display:block;height:285svh}
+  .cinema-ready:not(.still) .project-scene {height:247svh}
+  .cinema-ready:not(.still) .process-scene {height:252svh}
+  .cinema-ready:not(.still) .scene-stage {
+    position:sticky;top:12px;height:calc(100svh - 40px);max-height:58rem;
+    display:flex;flex-direction:column;padding:1.15rem 0 3.45rem;
+  }
+  .cinema-ready:not(.still) #services .process {
+    margin-top:1.1rem;padding-top:1rem;scroll-margin-top:1.2rem
+  }
+
+  .cinema-ready:not(.still) .process-scene .scene-visual {
+    background:radial-gradient(ellipse at 62% 20%,#282247,#151521 70%);
+  }
+}
+@media (max-width:849px) and (min-height:620px) and (prefers-reduced-motion:no-preference) {
+  .cinema-ready:not(.still) .scroll-scene {height:276svh}
+  .cinema-ready:not(.still) .project-scene {height:241svh}
+  .cinema-ready:not(.still) .process-scene {height:239svh}
+  .cinema-ready:not(.still) .scene-stage {top:12px;padding:.3rem .25rem 4rem 0;height:calc(100svh - 27px)}
+  .scene-heading {font-size:.88rem;padding-bottom:.6rem}
+  .scene-title {font-size:clamp(2.45rem,11.4vw,5.65rem);line-height:.94;max-width:none}
+  .scene-description {font-size:clamp(.97rem,4.85vw,1.27rem);margin-top:.8rem;max-width:33ch}
+  .scene-meta:not(:empty) {font-size:.71rem;letter-spacing:.065em;margin-top:.65rem}
+  .scene-frame {display:flex;flex-direction:column;gap:.45rem;align-items:stretch;justify-content:center;padding:.7rem 0 .48rem}
+  .scene-copy {order:2}
+  .scene-visual {order:1;flex:0 1 auto;width:100%;min-height:0;aspect-ratio:2.5;border-color:#ffffff15}
+  .project-scene .scene-visual {aspect-ratio:2.1}
+  .scene-image-label {display:none}
+  .scene-steps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.12rem .65rem}
+  .scene-step {font-size:.79rem;padding:.35rem 0 .38rem;min-height:2.25rem}
+  .scene-step small {font-size:.64rem;margin-bottom:.15rem}
+  .project-scene .scene-steps {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .project-scene .scene-step span {display:none}
+  .project-scene .scene-step small {font-size:.8rem}
+  .scene-open {margin-top:.85rem}
+  .scene-skip {margin-top:.3rem}
+  @media (max-height:740px) {
+    .scene-visual {aspect-ratio:3.8}
+    .project-scene .scene-visual {aspect-ratio:3.15}
+  }
+  @media (min-height:760px) {
+    .service-scene .scene-steps {grid-template-columns:1fr}
+    .service-scene .scene-step small {display:inline-block;margin-right:.6rem}
+    .service-scene .scene-step span {display:inline}
+  }
+}
+/* The thin ticks are useful for orientation but are not tiny tap targets. The
+   mobile menu provides the same chapter links with full-size controls. */
+.mobile-ticks {display:none}
+@media (max-width:740px) {
+  .mobile-ticks {position:fixed;right:2px;top:12%;bottom:7%;z-index:7;display:flex;flex-direction:column;justify-content:space-between;mix-blend-mode:difference;pointer-events:none}
+  .mobile-ticks i {width:6px;height:1px;background:#f4f2f5;opacity:.29}
+  .mobile-ticks i.is-here {width:9px;opacity:.9}
+}
+
+.scene-visual svg{scale:calc(1 + var(--scene-local,0) * .036);translate:0 calc(var(--scene-local,0) * -7px)}
+.scene-visual g.scene-schematic{font:11px ui-monospace,monospace;letter-spacing:.015em}

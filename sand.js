@@ -109,7 +109,7 @@
       pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     range = Math.max(1, root.scrollHeight - root.clientHeight);
-    themeStops = sections.map(e => [e.getBoundingClientRect().top + scrollY, e.classList.contains('light') && !(root.classList.contains('cinema-ready') && matchMedia('(min-width: 850px) and (min-height: 620px)').matches && (e.id==='services'||e.id==='work'))]);
+    themeStops = sections.map(e => [e.getBoundingClientRect().top + scrollY, e.classList.contains('light') && !(root.classList.contains('cinema-ready') && (e.id==='services'||e.id==='work'))]);
     target = cap * clamp(scrollY / range);
     if (!started) { started = true; displayed = target; root.classList.add('sand-ready'); }
     update();
@@ -123,6 +123,7 @@
   addEventListener('resize', refresh, { passive:true });
   addEventListener('scroll', update, { passive:true });
   addEventListener('portfolio-motion', refresh);
+  addEventListener('portfolio-layout', refresh);
   addEventListener('pageshow', refresh);
   reduced.addEventListener('change', refresh);
   if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(document.querySelector('main'));
