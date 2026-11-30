@@ -176,7 +176,7 @@
     const fade = ease(.25, .51, p);
     const animatedPortrait = photoOk();
     const blend = animatedPortrait && introAt ? ease(0, 950, timestamp - introAt) : 1;
-    const portraitBase = animatedPortrait ? (mobile ? .31 : .23) * blend : 1;
+    const portraitBase = animatedPortrait ? (mobile ? .27 : .17) * blend : 1;
     hero.style.setProperty('--portrait-solid', ((1 - fade) * portraitBase).toFixed(3));
     hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
     const fromPortrait = ease(.25, .43, p);
@@ -238,9 +238,7 @@
       y = mix(y, targetY, arrive);
       if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
       const shadow = activeStyle(y + scrollY);
-      // Match the portrait mask so neither the photo nor its dots end in a hard edge.
-      const edge = 1 - ease(mobile ? .63 : .76, mobile ? .90 : .95, ink[1]);
-      const faceLight = mix((.055 + Math.pow(ink[2], 1.21) * 1.06) * edge, 1, fromPortrait);
+      const faceLight = mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
       const tint = d.tone < mix(.055,.1,fromPortrait);
       ctx.fillStyle = tint ? (shadow ? '#5649be' : '#9e91fb') : (shadow ? '#282637' : '#f1eeeb');
       ctx.globalAlpha = Math.min(1, show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy));
