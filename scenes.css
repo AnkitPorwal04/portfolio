@@ -113,3 +113,31 @@ html.sand-ready::-webkit-scrollbar { display:none; }
 
 .scene-visual svg{scale:calc(1 + var(--scene-local,0) * .036);translate:0 calc(var(--scene-local,0) * -7px)}
 .scene-visual g.scene-schematic{font:11px ui-monospace,monospace;letter-spacing:.015em}
+
+/* Keep the breathing room between sections without stacking giant empty gaps. */
+.chapter:not(.hero,.motto,.about,.contact) {
+  padding-block:clamp(3rem,5.5vw,5.8rem) clamp(3.5rem,6vw,6.35rem);
+}
+.chapter.about{padding-top:clamp(7.5rem,20svh,12rem);padding-bottom:clamp(3rem,6vw,6rem)}
+.chapter.contact{padding-top:clamp(3.1rem,5.4vw,5.6rem)}
+.experience .statement{margin-top:clamp(2rem,4.1vw,4.7rem)}
+.career{margin-top:clamp(2.2rem,4vw,3.45rem)}
+.career-list li{min-height:39svh}
+.contact-steps{margin-top:clamp(2rem,4vw,3.5rem)}
+.contact-lower{margin-bottom:clamp(2.3rem,4.4vw,3.6rem)}
+.signature{margin-top:clamp(1.2rem,2vw,1.7rem);height:clamp(8.1rem,18vw,17rem)}
+@media(min-height:620px) and (prefers-reduced-motion:no-preference){
+  .cinema-ready:not(.still) .service-scene{height:249svh}
+  .cinema-ready:not(.still) .project-scene{height:219svh}
+  .cinema-ready:not(.still) .process-scene{height:222svh}
+}
+@media(max-width:740px){
+  .chapter.about{padding-top:clamp(5.6rem,12svh,7.3rem)}
+  .chapter:not(.hero,.motto,.about,.contact){padding-bottom:clamp(3.2rem,6vw,5rem)}
+  .career-list li{min-height:30svh}
+}
+.profile-links{display:flex;align-items:center;flex-wrap:wrap;gap:.85rem 1.2rem;margin-top:1.2rem}
+.profile-links .under{font-size:.92rem;color:var(--quiet)}
+.profile-links .under:hover{color:var(--ink)}
+
+.figures .stat-dot{max-width:100%}

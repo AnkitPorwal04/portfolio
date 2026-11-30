@@ -80,22 +80,29 @@
     return points.sort((a,b) => a[0] - b[0]);
   }
 
-  function sampleName() {
+  function sampleName(footer = false) {
     // Sample our own letters; each mark remains independent, rather than fading a text layer.
     const [mask, pen] = makeSampler();
     if (!pen) return [];
     mask.width = Math.ceil(w);
     mask.height = Math.ceil(Math.min(h * .27, w * .24));
-    const f = Math.min(w * .165, h * .215);
+    let f = Math.min(w * .165, h * .215);
     pen.font = '750 ' + f + 'px "Helvetica Neue", Arial, sans-serif';
     pen.textBaseline = 'middle';
     pen.textAlign = 'center';
     pen.fillStyle = '#fff';
     const wordmark = 'Ankit Porwal';
-    const repeat = pen.measureText(wordmark).width + f * .64;
-    for (let i = -1; i <= 1; i++) {
-      pen.fillText(wordmark, w * .5 + i * repeat, mask.height * .52);
-      pen.fillText('·', w * .5 + (i + .5) * repeat, mask.height * .52);
+    if (footer) {
+      const edge = Math.max(16,Math.min(w * .05,64));
+      f *= Math.min(1, (w - 2 * edge) / pen.measureText(wordmark).width);
+      pen.font = '750 ' + f + 'px "Helvetica Neue", Arial, sans-serif';
+      pen.fillText(wordmark, w * .5, mask.height * .52);
+    } else {
+      const repeat = pen.measureText(wordmark).width + f * .64;
+      for (let i = -1; i <= 1; i++) {
+        pen.fillText(wordmark, w * .5 + i * repeat, mask.height * .52);
+        pen.fillText('·', w * .5 + (i + .5) * repeat, mask.height * .52);
+      }
     }
     const nw = mask.width, nh = mask.height;
     const data = pen.getImageData(0, 0, nw, nh).data;
@@ -125,7 +132,7 @@
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const letters = sampleName();
+    const letters = sampleName(), footerInk = sampleName(true);
     const count = mobile ? 5400 : 15400;
     const next = rng(27914);
     particles = Array.from({length: count}, (_, i) => {
@@ -133,6 +140,7 @@
       return {
         u,
         word: letters[Math.min(letters.length - 1, Math.floor(u * letters.length))],
+        footer: footerInk[Math.min(footerInk.length - 1, Math.floor(u * footerInk.length))],
         spread: (next() + next() + next() - 1.5) / 1.5,
         wind: next() * 2 - 1,
         angle: next() * Math.PI * 2,
@@ -158,6 +166,7 @@
       hero.style.removeProperty('--copy-solid');
       delete canvas.dataset.journey;
       delete canvas.dataset.journeyDots;
+      delete canvas.dataset.signatureFlow;
       root.classList.remove('journey-end');
       canvas.dataset.phase = 'still';
       return;
@@ -179,6 +188,7 @@
     if (p >= 1.36) drawJourney(p);
     else {
       delete canvas.dataset.journey;
+      delete canvas.dataset.signatureFlow;
       root.classList.remove('journey-end');
     }
     if (p > 1.70 || (p < .25 && !animatedPortrait)) { ctx.globalAlpha = 1; return; }
@@ -269,7 +279,10 @@
     const shown = ease(1.36, 1.62, heroProgress);
     const isEnding = b.shape === 'letters';
     const signatureRect = isEnding ? signature?.getBoundingClientRect() : null;
-    const writingName = Boolean(signatureRect && signatureRect.top < h && t > .40);
+    const writingName = Boolean(signatureRect && signatureRect.top < h);
+    const nameFlow = writingName ? cut((h - signatureRect.top) / Math.max(1, signatureRect.height)) : 0;
+    if(writingName) canvas.dataset.signatureFlow = nameFlow.toFixed(3);
+    else delete canvas.dataset.signatureFlow;
     root.classList.toggle('journey-end', writingName);
     canvas.dataset.journey = (t >= .5 ? b : a).label;
     const width = mobile ? w * .72 : w * .62;
@@ -319,8 +332,10 @@
         const split = Math.sin(phi * .7) * depth * .18;
         return [x, bottom - Math.sin(d.u * Math.PI) * depth * .6 + (d.tone > .53 ? split : -split) + d.spread * 34, .43];
       }
-      const [nx, ny] = d.word || [d.u,d.spread * h * .08];
-      const sy = signatureRect ? signatureRect.top + signatureRect.height * .58 : bottom;
+      const [nx, ny] = d.footer || d.word || [d.u,d.spread * h * .08];
+      const sy = signatureRect
+        ? Math.min(signatureRect.top + signatureRect.height * .58, h - Math.max(mobile ? 104 : 96, signatureRect.height * .42))
+        : bottom;
       const scale = signatureRect ? Math.min(1, signatureRect.height / (h * .21)) : 1;
       return [nx * w, sy + ny * scale, .94];
     }
@@ -329,15 +344,39 @@
     const stride = writingName ? 1 : mobile ? 3 : 4;
     for (let i = 0; i < particles.length; i += stride) {
       const d = particles[i];
-      if (stride === 1 && i % 3 && d.brightness > t + .08) continue;
+      if (writingName && i % 3 && d.brightness > nameFlow + .06) continue;
       const from = position(a, d), to = position(b, d);
       const drift = isHero ? .5 : 1;
-      const px = mix(from[0], to[0], t) + d.wind * bloom * w * .082 * drift;
-      const py = mix(from[1], to[1], t) + Math.sin(d.angle + phi) * bloom * h * .064 * drift;
-      if (px < 0 || py < 0 || px > w || py > h) continue;
+      let px, py, alpha;
+      if (b.shape === 'letters') {
+        // Each column gets a later arrival. Particles sweep in from its left,
+        // then settle on the glyph as the wave travels towards the last letter.
+        const targetX = to[0] / w;
+        const gate = targetX * .77;
+        const landing = ease(gate - .055, gate + .15, nameFlow);
+        const approach = Math.sin(Math.PI * landing);
+        const head = w * cut(nameFlow / .83);
+        const sx = Math.min(to[0] - 4, Math.min(head,from[0]) - w * (.06 + .23 * (1 - d.radius)));
+        px = mix(sx, to[0], landing) - approach * w * .035;
+        const lane = to[1] + d.spread * (mobile ? 26 : 42);
+        const intoLane = ease(0,.22,nameFlow);
+        py = mix(mix(from[1],lane,intoLane), to[1], landing) + approach * (d.spread * 17 + 6);
+        const presence = ease(gate - .15, gate + .065, nameFlow);
+        const halo = approach * .25;
+        alpha = mix(.38, .96, landing) * presence + halo;
+        // Retain the approaching cloud before the name itself enters the screen.
+        if (!writingName) {
+          px = from[0]; py = from[1]; alpha = from[2];
+        }
+      } else {
+        px = mix(from[0], to[0], t) + d.wind * bloom * w * .082 * drift;
+        py = mix(from[1], to[1], t) + Math.sin(d.angle + phi) * bloom * h * .064 * drift;
+        alpha = mix(from[2], to[2], t);
+      }
+      if (px < 0 || py < 0 || px > w || py > h || alpha < .015) continue;
       const isViolet = d.tone < .23;
       ctx.fillStyle = isViolet ? (shade ? '#6656c5' : '#aca0ff') : (shade ? '#45424b' : '#e4dee8');
-      ctx.globalAlpha = shown * (d.brightness * .67 + .31) * mix(from[2], to[2], t);
+      ctx.globalAlpha = shown * (d.brightness * .67 + .31) * alpha;
       const size = (mobile ? .78 : .83) * d.size;
       ctx.fillRect(px, py, size, size);
       painted++;
