@@ -86,3 +86,9 @@ html.still #menu,html.still .menu-band div,html.still #code-panel,html.still #di
   #menu,.menu-band div,#code-panel,#display-settings {animation:none!important}
   #menu-links a,.menu-cue {transition:none}
 }
+
+.app-install { margin-top:1rem; padding-top:.85rem; border-top:1px solid var(--line) }
+.app-install h2 { font-size:.9rem;color:#eee }
+.app-install p { font-size:.81rem;color:#b9b5c4;margin:.3rem 0 .65rem }
+.app-install button { font-size:.82rem }
+@media(display-mode:standalone) { .app-install { display:none } }

@@ -12,6 +12,10 @@ I build infrastructure that runs coding agents and checks what they actually sol
 
 Start with [selected work](https://ankitporwal.vercel.app/#work), [try the lab](https://ankitporwal.vercel.app/#building), or [read my résumé](https://ankitporwal04.github.io/resume/).
 
+## Install the portfolio
+
+The site runs as a standalone web app with a grain-portrait home-screen icon. Use Chrome’s Install option, or Safari’s Share → Add to Home Screen on iPhone. After the first online visit completes, the main portfolio and local demos work offline. External links, including the résumé PDF, require an internet connection.
+
 ## Run locally
 
 From this repository, run `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000).
