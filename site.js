@@ -187,7 +187,7 @@ if('PerformanceObserver' in window){
 const code=$('code-panel'),toggle=$('code-toggle');
 const sourceButtons=[...document.querySelectorAll('[data-code-source]')];
 const sourceMeta={
- grain:['particle renderer','Scroll pulls the portrait into a dotted wordmark, then scatters it toward About.'],
+ grain:['particle renderer','A single field of dots moves from the portrait through each chapter and re-forms into the footer signature.'],
  sand:['reading progress','Falling grains settle into a pile whose height tracks how far you’ve scrolled.']
 };
 let activeSource='grain', requestNo=0;
@@ -202,7 +202,7 @@ function loadCode(key){
  $('code-description').textContent=description;
  $('code-source-link').href='https://github.com/AnkitPorwal04/portfolio/blob/main/'+key+'.js';
  sourceButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.codeSource===key)));
- if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v=final-scenes').then(r=>{
+ if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v=continuous-grains').then(r=>{
    if(!r.ok)throw new Error('Source unavailable');
    return r.text();
  }));

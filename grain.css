@@ -65,3 +65,6 @@ html.still .hero-copy > * { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .hero-copy > * { opacity: 1; }
 }
+
+/* The full-page renderer takes over the signature when its particles arrive. */
+html.journey-end:not(.still) .signature canvas {visibility:hidden}

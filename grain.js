@@ -11,6 +11,21 @@
   const heroLayout = document.querySelector('.hero-layout');
   const picture = document.querySelector('.portrait img');
   const seal = document.querySelector('.seal');
+  const signature = document.querySelector('.signature');
+  let route = [];
+  const stops = [
+    ['Metrics', '.figures', 'seam', .05],
+    ['Services', '#services', 'orbit', .05],
+    ['Process', '#process', 'lattice', .10],
+    ['Work', '#work', 'orbit', .075],
+    ['Lab', '#building', 'arches', .24],
+    ['Experience', '#experience', 'helix', .23],
+    ['Motto', '#motto', 'split', .44],
+    ['Writing', '#writing', 'orbit', .35],
+    ['Questions', '#questions', 'lattice', .40],
+    ['Contact', '#contact', 'arches', .22],
+    ['Signature', '.signature', 'letters', .45]
+  ];
   const chapters = [...document.querySelectorAll('main > .chapter')];
   const stopped = () => reduced.matches || root.classList.contains('still');
 
@@ -104,6 +119,7 @@
       y: el.getBoundingClientRect().top + scrollY,
       light: el.classList.contains('light') && !(root.classList.contains('cinema-ready') && (el.id==='services'||el.id==='work'))
     }));
+    route = measureRoute();
     if (!geometryChanged) return;
     dpr = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.7);
     canvas.width = Math.round(w * dpr);
@@ -140,6 +156,9 @@
     if (stopped() || !w || !h || !particles.length) {
       hero.style.removeProperty('--portrait-solid');
       hero.style.removeProperty('--copy-solid');
+      delete canvas.dataset.journey;
+      delete canvas.dataset.journeyDots;
+      root.classList.remove('journey-end');
       canvas.dataset.phase = 'still';
       return;
     }
@@ -157,6 +176,11 @@
     const arrive = ease(.94, 1.43, p);
     const vanish = ease(1.33, 1.70, p);
     canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .74 ? 'name' : p < 1.27 ? 'scatter' : p < 1.7 ? 'seal' : 'rail';
+    if (p >= 1.36) drawJourney(p);
+    else {
+      delete canvas.dataset.journey;
+      root.classList.remove('journey-end');
+    }
     if (p > 1.70 || (p < .25 && !animatedPortrait)) { ctx.globalAlpha = 1; return; }
 
     const portrait = picture.getBoundingClientRect();
@@ -213,6 +237,113 @@
     }
     ctx.globalAlpha = 1;
     if (blend < 1 && p < .3) schedule();
+  }
+
+  function measureRoute() {
+    const maxY = Math.max(viewportHero * 1.8, root.scrollHeight - root.clientHeight);
+    const first = { label:'About', shape:'seal', y:viewportHero * 1.37, el:seal };
+    const path = [first];
+    for (const [label, selector, shape, fraction] of stops) {
+      const el = document.querySelector(selector);
+      if (!el || !el.getClientRects().length) continue;
+      const r = el.getBoundingClientRect();
+      const absoluteTop = r.top + scrollY;
+      const bound = absoluteTop + Math.min(h, r.height) * fraction - h * .25;
+      const y = shape === 'letters' ? maxY : Math.min(maxY - h * .20, Math.max(path.at(-1).y + h * .27, bound));
+      if (y > path.at(-1).y) path.push({label,shape,y,el});
+    }
+    return path;
+  }
+
+  // Each chapter reshapes the same seeded points. The neighboring forms blend
+  // continuously, so reverse scroll retraces the path instead of replaying a clip.
+  function drawJourney(heroProgress) {
+    if (route.length < 2) return;
+    const y = scrollY;
+    let index = 0;
+    while (index < route.length - 2 && y >= route[index+1].y) index++;
+    const a = route[index], b = route[index+1];
+    const segment = cut((y - a.y) / Math.max(1, b.y - a.y));
+    const t = ease(.19, .99, segment);
+    const bloom = Math.sin(Math.PI * t);
+    const shown = ease(1.36, 1.62, heroProgress);
+    const isEnding = b.shape === 'letters';
+    const signatureRect = isEnding ? signature?.getBoundingClientRect() : null;
+    const writingName = Boolean(signatureRect && signatureRect.top < h && t > .40);
+    root.classList.toggle('journey-end', writingName);
+    canvas.dataset.journey = (t >= .5 ? b : a).label;
+    const width = mobile ? w * .72 : w * .62;
+    const depth = mobile ? h * .155 : h * .18;
+    const orbitX = w * (mobile ? .52 : .77);
+    const orbitY = h * (mobile ? .26 : .39);
+    const ring = seal?.getBoundingClientRect();
+    const spin = y / h;
+    const phi = spin * .76;
+    const bottom = h * (mobile ? .79 : .75);
+    const shade = activeStyle(y + h * .55);
+    const isHero = heroProgress < 1.72;
+    const seamY = h * .47 + Math.sin(spin * .9) * h * .06;
+
+    function position(stop, d) {
+      const x = w * (.06 + d.u * .88);
+      const arc = d.angle + phi * .61;
+      const v = d.wind;
+      if (stop.shape === 'seal') {
+        const rr = ring ? Math.min(ring.width, ring.height) * .38 : width * .18;
+        const cy = ring ? Math.max(h * .12, Math.min(h * .82, ring.top + ring.height / 2)) : seamY;
+        const cx = ring ? ring.left + ring.width / 2 : orbitX;
+        return [cx + Math.cos(d.angle) * rr * d.radius, cy + Math.sin(d.angle) * rr * d.radius, .70];
+      }
+      if (stop.shape === 'seam')
+        return [x, seamY + d.spread * h * .07 + h * .045 * Math.sin(d.u * 8 + spin), .35];
+      if (stop.shape === 'orbit') {
+        const sway = 1 + .15 * Math.sin(arc * 3 + v * 1.2);
+        const r = (.49 + .51 * d.radius) * sway;
+        return [orbitX + Math.cos(arc) * width * .35 * r, orbitY + Math.sin(arc) * depth * r + d.spread * 30, .47];
+      }
+      if (stop.shape === 'lattice') {
+        const lane = Math.floor(d.tone * 6);
+        const bend = Math.sin(d.u * 6.3 + phi + lane * .32);
+        return [x, h * .26 + h * .25 * d.u + bend * depth * .35 + (lane - 2.5) * (mobile ? 6 : 9) + d.spread * 14, .35];
+      }
+      if (stop.shape === 'arches') {
+        const dx = (d.u - .54) * width;
+        return [w * .56 + dx, h * .63 - Math.sin(d.u * Math.PI) * depth * (.5 + d.radius) + d.spread * 21, .43];
+      }
+      if (stop.shape === 'helix') {
+        const gy = h * (.14 + .67 * d.u);
+        const mid = w * (mobile ? .76 : .49);
+        return [mid + width * .16 * Math.sin(d.u * 11 - phi + (d.tone > .5 ? Math.PI : 0)) + v * 13, gy, .38];
+      }
+      if (stop.shape === 'split') {
+        const split = Math.sin(phi * .7) * depth * .18;
+        return [x, bottom - Math.sin(d.u * Math.PI) * depth * .6 + (d.tone > .53 ? split : -split) + d.spread * 34, .43];
+      }
+      const [nx, ny] = d.word || [d.u,d.spread * h * .08];
+      const sy = signatureRect ? signatureRect.top + signatureRect.height * .58 : bottom;
+      const scale = signatureRect ? Math.min(1, signatureRect.height / (h * .21)) : 1;
+      return [nx * w, sy + ny * scale, .94];
+    }
+
+    let painted = 0;
+    const stride = writingName ? 1 : mobile ? 3 : 4;
+    for (let i = 0; i < particles.length; i += stride) {
+      const d = particles[i];
+      if (stride === 1 && i % 3 && d.brightness > t + .08) continue;
+      const from = position(a, d), to = position(b, d);
+      const drift = isHero ? .5 : 1;
+      const px = mix(from[0], to[0], t) + d.wind * bloom * w * .082 * drift;
+      const py = mix(from[1], to[1], t) + Math.sin(d.angle + phi) * bloom * h * .064 * drift;
+      if (px < 0 || py < 0 || px > w || py > h) continue;
+      const isViolet = d.tone < .23;
+      ctx.fillStyle = isViolet ? (shade ? '#6656c5' : '#aca0ff') : (shade ? '#45424b' : '#e4dee8');
+      ctx.globalAlpha = shown * (d.brightness * .67 + .31) * mix(from[2], to[2], t);
+      const size = (mobile ? .78 : .83) * d.size;
+      ctx.fillRect(px, py, size, size);
+      painted++;
+    }
+    ctx.globalAlpha = 1;
+    canvas.dataset.journeyDots = String(painted);
   }
 
   function schedule() {
