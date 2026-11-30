@@ -238,7 +238,9 @@
       y = mix(y, targetY, arrive);
       if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
       const shadow = activeStyle(y + scrollY);
-      const faceLight = mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
+      // Match the portrait mask so neither the photo nor its dots end in a hard edge.
+      const edge = 1 - ease(mobile ? .68 : .76, .95, ink[1]);
+      const faceLight = mix((.055 + Math.pow(ink[2], 1.21) * 1.06) * edge, 1, fromPortrait);
       const tint = d.tone < mix(.055,.1,fromPortrait);
       ctx.fillStyle = tint ? (shadow ? '#5649be' : '#9e91fb') : (shadow ? '#282637' : '#f1eeeb');
       ctx.globalAlpha = Math.min(1, show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy));
