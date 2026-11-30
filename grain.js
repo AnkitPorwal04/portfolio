@@ -16,7 +16,9 @@
 
   let w = 0, h = 0, dpr = 1, viewportHero = 1, frame = 0;
   let particles = [], anchors = [], portraitInk = [];
-  let mobile = false;
+  let mobile = false, introAt = 0, over = false;
+  let pointer = null;
+  const photoOk = () => portraitInk.length > 500;
   const cut = (x) => Math.max(0, Math.min(1, x));
   const mix = (a, b, t) => a + (b - a) * t;
   const ease = (a, b, x) => {
@@ -37,7 +39,7 @@
     if (!picture?.naturalWidth) return [];
     const [mask, pen] = makeSampler();
     if (!pen) return [];
-    const size = 225;
+    const size = 320;
     mask.width = mask.height = size;
     const polygon = getComputedStyle(picture).clipPath.match(/(-?[\d.]+)%\s+(-?[\d.]+)%/g);
     if (polygon) {
@@ -57,7 +59,7 @@
       for (let x = 1; x < size; x++) {
         const n = (y * size + x) * 4;
         const value = (data[n] * .22 + data[n+1] * .7 + data[n+2] * .08) / 255;
-        if (data[n+3] > 150 && next() < .25 + value * .65) points.push([x / size, y / size, value]);
+        if (data[n+3] > 150 && next() < .21 + Math.pow(value, .9) * .68) points.push([x / size, y / size, value]);
       }
     }
     return points.sort((a,b) => a[0] - b[0]);
@@ -100,7 +102,7 @@
     viewportHero = heroLayout?.offsetHeight || h;
     anchors = chapters.map(el => ({
       y: el.getBoundingClientRect().top + scrollY,
-      light: el.classList.contains('light')
+      light: el.classList.contains('light') && !(root.classList.contains('cinema-ready') && w>=850 && h>=620 && (el.id==='services'||el.id==='work'))
     }));
     if (!geometryChanged) return;
     dpr = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.7);
@@ -108,7 +110,7 @@
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const letters = sampleName();
-    const count = mobile ? 3300 : 8300;
+    const count = mobile ? 5400 : 15400;
     const next = rng(27914);
     particles = Array.from({length: count}, (_, i) => {
       const u = (i + next()) / count;
@@ -131,27 +133,7 @@
     return index === -1 ? anchors.at(-1)?.light : anchors[index - 1]?.light;
   }
 
-  function edgeField() {
-    const progress = cut(scrollY / Math.max(1, root.scrollHeight - h));
-    if (progress < .002) return;
-    const edge = w - (mobile ? 4 : 7);
-    const rows = Math.ceil(h / 5.1);
-    for (let i = 0; i < rows; i++) {
-      const pos = (i + .5) / rows;
-      const y = pos * h;
-      const fromTop = 1 - ease(.035, .13, pos);
-      const fromBottom = ease(1 - progress * .86 - .06, 1 - progress * .86 + .012, pos);
-      const bright = Math.max(fromTop * .45, fromBottom * .74);
-      const noise = (Math.sin(i * 78.233 + Math.floor(scrollY / 18) * .74) * 43758.5453) % 1;
-      if (bright < .02 && Math.abs(noise) < .98) continue;
-      ctx.fillStyle = activeStyle(y + scrollY) ? '#27242d' : '#f2edf1';
-      ctx.globalAlpha = Math.max(.095, bright) * (.42 + .56 * Math.abs(noise));
-      ctx.fillRect(edge - (i % 3) * 1.75, y + noise * 4.2, 1.47, 1.47);
-      if (bright > .4) ctx.fillRect(edge - 4.5, y, 1.27, 1.27);
-    }
-  }
-
-  function draw() {
+  function draw(timestamp) {
     frame = 0;
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
@@ -164,7 +146,10 @@
 
     const p = scrollY / viewportHero;
     const fade = ease(.25, .51, p);
-    hero.style.setProperty('--portrait-solid', (1 - fade).toFixed(3));
+    const animatedPortrait = photoOk();
+    const blend = animatedPortrait && introAt ? ease(0, 950, timestamp - introAt) : 1;
+    const portraitBase = animatedPortrait ? (mobile ? .27 : .17) * blend : 1;
+    hero.style.setProperty('--portrait-solid', ((1 - fade) * portraitBase).toFixed(3));
     hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
     const fromPortrait = ease(.25, .43, p);
     const intoName = ease(.43, .66, p);
@@ -172,8 +157,7 @@
     const arrive = ease(.94, 1.43, p);
     const vanish = ease(1.33, 1.70, p);
     canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .74 ? 'name' : p < 1.27 ? 'scatter' : p < 1.7 ? 'seal' : 'rail';
-    edgeField();
-    if (p < .25 || p > 1.70) { ctx.globalAlpha = 1; return; }
+    if (p > 1.70 || (p < .25 && !animatedPortrait)) { ctx.globalAlpha = 1; return; }
 
     const portrait = picture.getBoundingClientRect();
     const ring = seal?.getBoundingClientRect();
@@ -183,15 +167,32 @@
     const lineY = h * mix(.705, .455, ease(.27, .65, p));
     const wordY = h * .455 - h * .245 * dissolve;
     const energy = Math.sin(Math.PI * dissolve);
-    const show = ease(.25, .38, p) * (1 - vanish);
+    const show = (animatedPortrait ? Math.max(.30 + .70 * blend, fade) : ease(.25, .38, p)) * (1 - vanish);
+    const photoPhase = (1 - ease(.24, .45, p));
+    // Progressively thin the same cloud, leaving enough particles for readable letters.
+    const thinning = ease(.28, .48, p);
+    const cursor = over && pointer ? pointer : null;
 
     for (let i = 0; i < particles.length; i++) {
       const d = particles[i];
+      if (i % 2 && d.tone < thinning) continue;
       const inkIndex = Math.floor(d.u * portraitInk.length);
       const ink = portraitInk[inkIndex] || [d.u, .56 + d.spread * .2, .67];
       const lineX = w * d.u;
       let x = mix(portrait.left + portrait.width * ink[0], lineX, fromPortrait);
       let y = mix(portrait.top + portrait.height * ink[1], lineY + d.spread * 6, fromPortrait);
+      const scatter = (1 - blend) * (1 - fromPortrait);
+      x += Math.cos(d.angle) * w * (.11 + d.radius * .44) * scatter;
+      y += Math.sin(d.angle) * h * (.11 + d.radius * .60) * scatter;
+      if (cursor && p < .35) {
+        const dx = x - cursor.x, dy = y - cursor.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > .1 && dist < 115) {
+          const push = 32 * Math.pow(1 - dist / 115, 1.6) * photoPhase;
+          x += dx / dist * push;
+          y += dy / dist * push;
+        }
+      }
       const [wx, wy] = d.word || [d.u, d.spread * h * .12];
       x = mix(x, wx * w, intoName);
       y = mix(y, wordY + wy, intoName);
@@ -203,22 +204,33 @@
       y = mix(y, targetY, arrive);
       if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
       const shadow = activeStyle(y + scrollY);
-      const faceLight = mix(.4 + .6 * ink[2], 1, fromPortrait);
-      const tint = d.tone < .10;
+      const faceLight = mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
+      const tint = d.tone < mix(.055,.1,fromPortrait);
       ctx.fillStyle = tint ? (shadow ? '#5649be' : '#9e91fb') : (shadow ? '#282637' : '#f1eeeb');
       ctx.globalAlpha = Math.min(1, show * faceLight * (.37 + d.brightness * .63) * (1 - .3 * energy));
-      const size = d.size * (1 + (.24 - d.brightness * .19) * energy);
+      const size = d.size * (1.19 - photoPhase*.12 + (.24 - d.brightness * .19) * energy);
       ctx.fillRect(x, y, size, size);
     }
     ctx.globalAlpha = 1;
+    if (blend < 1 && p < .3) schedule();
   }
 
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function refresh() { layout(); schedule(); }
-  if (picture?.complete) portraitInk = samplePortrait();
-  else picture?.addEventListener('load', () => { portraitInk = samplePortrait(); schedule(); }, { once: true });
+  function photoLoaded(){
+    portraitInk = samplePortrait();
+    if (photoOk() && scrollY < 20 && !stopped()) introAt = performance.now();
+    schedule();
+  }
+  if (picture?.complete) photoLoaded();
+  else picture?.addEventListener('load', photoLoaded, { once: true });
+  hero.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || stopped()) return;
+    pointer = {x:e.clientX,y:e.clientY}; over = true; schedule();
+  },{passive:true});
+  hero.addEventListener('pointerleave', () => { over = false; schedule(); });
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', refresh, { passive: true });
   addEventListener('portfolio-motion', refresh);

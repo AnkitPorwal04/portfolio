@@ -182,19 +182,42 @@ if('PerformanceObserver' in window){
  }).observe({type:'layout-shift',buffered:true});}catch{}
 }
 const code=$('code-panel'),toggle=$('code-toggle');
+const sourceButtons=[...document.querySelectorAll('[data-code-source]')];
+const sourceMeta={
+ grain:['particle renderer','Scroll pulls the portrait into a dotted wordmark, then scatters it toward About.'],
+ sand:['reading progress','Falling grains settle into a pile whose height tracks how far you’ve scrolled.']
+};
+let activeSource='grain', requestNo=0;
+const sourceCache=new Map();
+function loadCode(key){
+ activeSource=key;
+ const id=++requestNo;
+ const [label,description]=sourceMeta[key];
+ const viewer=$('live-code');
+ viewer.textContent='Loading the renderer…';
+ $('code-file').textContent=key+'.js / '+label;
+ $('code-description').textContent=description;
+ $('code-source-link').href='https://github.com/AnkitPorwal04/portfolio/blob/main/'+key+'.js';
+ sourceButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.codeSource===key)));
+ if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v=sand-v1').then(r=>{
+   if(!r.ok)throw new Error('Source unavailable');
+   return r.text();
+ }));
+ sourceCache.get(key).then(source=>{
+   if(id!==requestNo)return;
+   const start=source.indexOf(key==='grain'?'  function draw(timestamp)':'  function draw(time)');
+   const stop=source.indexOf(key==='grain'?'  function schedule()':'  function request()',start);
+   viewer.textContent=(start>=0&&stop>start?source.slice(start,stop):source).trim();
+ }).catch(()=>{
+   sourceCache.delete(key);
+   if(id===requestNo)viewer.textContent='Source could not be loaded. Use View full source.';
+ });
+}
+sourceButtons.forEach(b=>b.addEventListener('click',()=>loadCode(b.dataset.codeSource)));
 function setCode(open){
  code.hidden=!open;toggle.setAttribute('aria-expanded',String(open));root.classList.toggle('code-active',open);
  if(!open){toggle.focus();return;}
- const viewer=$('live-code');
- viewer.textContent='Loading the particle renderer…';
- fetch('grain.js?v=particle-morph').then(r=>{
-   if(!r.ok)throw new Error('Source unavailable');
-   return r.text();
- }).then(source=>{
-   const start=source.indexOf('  function draw()');
-   const stop=source.indexOf('  function schedule()',start);
-   viewer.textContent=(start>=0&&stop>start?source.slice(start,stop):source).trim();
- }).catch(()=>{viewer.textContent='Source could not be loaded. Open grain.js in the repository.';});
+ loadCode(activeSource);
  $('lcp').textContent=Number.isFinite(lcp)?(lcp/1000).toFixed(2)+' s':'—';
  $('cls').textContent=Number.isFinite(cls)?cls.toFixed(3):'—';
  const bytes=performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource')).reduce((n,e)=>n+(e.transferSize||0),0);
