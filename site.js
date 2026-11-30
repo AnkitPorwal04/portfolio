@@ -185,7 +185,16 @@ const code=$('code-panel'),toggle=$('code-toggle');
 function setCode(open){
  code.hidden=!open;toggle.setAttribute('aria-expanded',String(open));root.classList.toggle('code-active',open);
  if(!open){toggle.focus();return;}
- $('live-code').textContent=updateChapter.toString();
+ const viewer=$('live-code');
+ viewer.textContent='Loading the particle renderer…';
+ fetch('grain.js').then(r=>{
+   if(!r.ok)throw new Error('Source unavailable');
+   return r.text();
+ }).then(source=>{
+   const start=source.indexOf('  function draw()');
+   const stop=source.indexOf('  function schedule()',start);
+   viewer.textContent=(start>=0&&stop>start?source.slice(start,stop):source).trim();
+ }).catch(()=>{viewer.textContent='Source could not be loaded. Open grain.js in the repository.';});
  $('lcp').textContent=Number.isFinite(lcp)?(lcp/1000).toFixed(2)+' s':'—';
  $('cls').textContent=Number.isFinite(cls)?cls.toFixed(3):'—';
  const bytes=performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource')).reduce((n,e)=>n+(e.transferSize||0),0);
