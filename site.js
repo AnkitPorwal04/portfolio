@@ -227,7 +227,7 @@ function loadCode(key){
  $('code-description').textContent=description;
  $('code-source-link').href='https://github.com/AnkitPorwal04/portfolio/blob/main/'+key+'.js';
  sourceButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.codeSource===key)));
- if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v='+ (key==='grain'?'about-flow':'flow')).then(r=>{
+ if(!sourceCache.has(key))sourceCache.set(key,fetch(key+'.js?v='+ (key==='grain'?'about-shapes':'flow')).then(r=>{
    if(!r.ok)throw new Error('Source unavailable');
    return r.text();
  }));

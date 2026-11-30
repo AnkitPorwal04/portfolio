@@ -13,6 +13,7 @@
   const about = document.getElementById('about');
   const aboutHeadingRow = about.querySelector('.section-line');
   const seal = document.querySelector('.seal');
+  const sealMark = seal?.querySelector('svg');
   const signature = document.querySelector('.signature');
   let route = [];
   const stops = [
@@ -36,7 +37,7 @@
   let mobile = false, introAt = 0, over = false;
   let pointer = null, motionY = null, previousFrame = 0;
   let heroTile, footerTile, heroStarted = null, footerStarted = null;
-  const handoffEnd = 1.58;
+  const handoffEnd = 1.45;
   let aboutStart = 0, aboutOpening = 0;
   const photoOk = () => portraitInk.length > 500;
   const cut = (x) => Math.max(0, Math.min(1, x));
@@ -203,6 +204,34 @@
     return index === -1 ? anchors.at(-1)?.light : anchors[index - 1]?.light;
   }
 
+  function aboutTarget(shift) {
+    const badge = sealMark?.getBoundingClientRect();
+    const centerY = badge ? badge.top + badge.height / 2 + shift : h * .55;
+    if (!mobile) {
+      return {
+        x: badge ? badge.left + badge.width / 2 : w * .83,
+        y: centerY,
+        radius: badge ? sealMark.clientWidth * .36 : Math.min(95, w * .12)
+      };
+    }
+    // Phones stack the badge under the copy. Give the dots their own lane
+    // beside its visible SVG, not the full-width grid cell that contains it.
+    const left = Math.max(w * .39, (badge?.right || 0) + 17);
+    return {x: left, y: centerY, width: Math.max(1, w - Math.max(22, w * .07) - left)};
+  }
+
+  function aboutPoint(target, d) {
+    if (!mobile) return [
+      target.x + d.cos * d.radius * target.radius,
+      target.y + d.sin * d.radius * target.radius, .70
+    ];
+    const strand = (d.tone >= .5 ? 1 : -1);
+    const wave = Math.sin(d.u * Math.PI * 2.4) * Math.sin(Math.PI * d.u);
+    const spread = Math.min(22, target.width * .12);
+    return [target.x + d.u * target.width,
+      target.y + strand * wave * spread + d.spread * 11, .70];
+  }
+
   function draw(timestamp) {
     frame = 0;
     ctx.globalAlpha = 1;
@@ -219,6 +248,8 @@
       heroStarted = footerStarted = null;
       delete canvas.dataset.heroMarquee;
       delete canvas.dataset.footerMarquee;
+      delete canvas.dataset.aboutShape;
+      delete canvas.dataset.aboutArrival;
       canvas.dataset.phase = 'still';
       return;
     }
@@ -244,9 +275,9 @@
     const fromPortrait = ease(.25, .43, p);
     const intoName = ease(.43, .68, p);
     const dissolve = ease(.76, 1.04, p);
-    const arrive = ease(.84, 1.39, p);
-    const handoff = ease(1.25, handoffEnd, p);
-    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .82 ? 'name' : p < 1.27 ? 'scatter' : p < handoffEnd ? 'seal' : 'rail';
+    const arrive = ease(.77, mobile ? 1.12 : 1.15, p);
+    const handoff = ease(1.16, handoffEnd, p);
+    canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .82 ? 'name' : p < 1.12 ? 'scatter' : p < handoffEnd ? (mobile ? 'wave' : 'seal') : 'rail';
     if (p >= handoffEnd) {
       heroStarted = null;
       delete canvas.dataset.heroMarquee;
@@ -255,7 +286,7 @@
     }
     footerStarted = null;
     delete canvas.dataset.footerMarquee;
-    if (p >= 1.25) canvas.dataset.journey = 'About';
+    if (p >= 1.16) canvas.dataset.journey = 'About';
     else delete canvas.dataset.journey;
     delete canvas.dataset.journeyDots;
     delete canvas.dataset.signatureFlow;
@@ -263,11 +294,14 @@
     if (p < .25 && !animatedPortrait) return;
 
     const portrait = picture.getBoundingClientRect();
-    const ring = seal?.getBoundingClientRect();
-    const ringX = ring ? ring.left + ring.width / 2 : w * .83;
-    const rawRingY = ring ? ring.top + ring.height / 2 + shift : h * .42;
-    const ringY = mix(rawRingY, Math.max(h * .12, Math.min(h * .82, rawRingY)), handoff);
-    const r = ring ? Math.min(ring.width, ring.height) * .38 : Math.min(95, w * .12);
+    const target = aboutTarget(shift);
+    if (p >= .77) {
+      canvas.dataset.aboutShape = mobile ? 'wave' : 'sphere';
+      canvas.dataset.aboutArrival = arrive.toFixed(3);
+    } else {
+      delete canvas.dataset.aboutShape;
+      delete canvas.dataset.aboutArrival;
+    }
     const stride = mobile ? 3 : 4;
     const journeyShade = activeStyle(y + h * .55);
     const lineY = h * mix(.705, .455, ease(.27, .65, p));
@@ -276,7 +310,7 @@
     const greyTop = aboutStart - actualY;
     const wordY = greyTop + aboutOpening * .52;
     const entering = ease(.12, .34, (h - wordY) / h);
-    const nameOpacity = heroTile ? entering * ease(.49, .68, p) * (1 - ease(.80, 1.06, p)) : 0;
+    const nameOpacity = heroTile ? entering * ease(.49, .68, p) * (1 - ease(.78, 1.02, p)) : 0;
     if (nameOpacity > .01) {
       heroStarted ??= timestamp;
       const offset = (timestamp - heroStarted) * (mobile ? .032 : .046) + (p - .49) * w * .8;
@@ -337,8 +371,11 @@
         x += d.wind * w * .23 * energy;
         py += fall * (.65 + d.radius * .7) + d.spread * h * .26 * energy + energy * Math.sin(d.angle + burstPhase) * h * .09;
       }
-      x = mix(x, ringX + d.cos * r * d.radius, arrive);
-      py = mix(py, ringY + d.sin * r * d.radius, arrive);
+      if (arrive > 0) {
+        const [tx, ty] = aboutPoint(target, d);
+        x = mix(x, tx, arrive);
+        py = mix(py, ty, arrive);
+      }
       if (x < -2 || py < -2 || x > w + 2 || py > h + 2) continue;
       const shadow = activeStyle(py + y);
       const faceLight = fromPortrait === 1 ? 1 : mix(.055 + Math.pow(ink[2], 1.21) * 1.06, 1, fromPortrait);
@@ -361,7 +398,7 @@
 
   function measureRoute() {
     const maxY = Math.max(viewportHero * 1.8, root.scrollHeight - root.clientHeight);
-    const first = { label:'About', shape:'seal', y:viewportHero * handoffEnd, el:seal };
+    const first = { label:'About', shape:'about', y:viewportHero * handoffEnd, el:seal };
     const path = [first];
     for (const [label, selector, shape, fraction] of stops) {
       const el = document.querySelector(selector);
@@ -414,7 +451,14 @@
     const depth = mobile ? h * .155 : h * .18;
     const orbitX = w * (mobile ? .52 : .77);
     const orbitY = h * (mobile ? .26 : .39);
-    const ring = seal?.getBoundingClientRect();
+    const target = a.shape === 'about' ? aboutTarget(shift) : null;
+    if (target) {
+      canvas.dataset.aboutShape = mobile ? 'wave' : 'sphere';
+      canvas.dataset.aboutArrival = '1.000';
+    } else {
+      delete canvas.dataset.aboutShape;
+      delete canvas.dataset.aboutArrival;
+    }
     const spin = y / h;
     const phi = spin * .76;
     const bottom = h * (mobile ? .79 : .75);
@@ -425,12 +469,7 @@
       const x = w * (.06 + d.u * .88);
       const arc = d.angle + phi * .61;
       const v = d.wind;
-      if (stop.shape === 'seal') {
-        const rr = ring ? Math.min(ring.width, ring.height) * .38 : width * .18;
-        const cy = ring ? Math.max(h * .12, Math.min(h * .82, ring.top + ring.height / 2 + shift)) : seamY;
-        const cx = ring ? ring.left + ring.width / 2 : orbitX;
-        return [cx + d.cos * rr * d.radius, cy + d.sin * rr * d.radius, .70];
-      }
+      if (stop.shape === 'about') return aboutPoint(target, d);
       if (stop.shape === 'seam')
         return [x, seamY + d.spread * h * .07 + h * .045 * Math.sin(d.u * 8 + spin), .35];
       if (stop.shape === 'orbit') {
