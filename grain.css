@@ -1,0 +1,45 @@
+/* Still film texture, independent of the motion layer. */
+.chapter { isolation: isolate; }
+.chapter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("grain.svg") repeat;
+  background-size: 176px 176px;
+  opacity: .135;
+  mix-blend-mode: screen;
+}
+.chapter.light::before { opacity: .092; filter: invert(1); mix-blend-mode: multiply; }
+.hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("grain.svg") repeat;
+  background-size: 176px 176px;
+  mix-blend-mode: screen;
+  opacity: .125;
+  pointer-events: none;
+}
+.hero::before { content: none; }
+
+#grain-motion {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  display: block;
+  pointer-events: none;
+}
+@media (max-width: 740px) {
+  .chapter::before { opacity: .115; }
+  .hero-art::after { opacity: .11; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #grain-motion { display: none; }
+}
+@media (forced-colors: active), print {
+  #grain-motion, .chapter::before, .hero-art::after { display: none; }
+}
