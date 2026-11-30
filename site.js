@@ -33,19 +33,62 @@ const ticks = chapters.map(()=>document.createElement('i'));
 document.querySelector('.mobile-ticks')?.append(...ticks);
 const menuLinks=chapters.map((s,i)=>sectionLink(s,i,true));
 $('menu-links').append(...menuLinks);
-for (const button of menuTriggers) button.addEventListener('click',()=>{
-  if(menu.open)return;
-  menu.showModal();
-  for(const b of menuTriggers)b.setAttribute('aria-expanded','true');
-  drawMenuGlobe();
+const menuHistoryKey = 'portfolioMenu';
+const menuInHistory = () => history.state?.[menuHistoryKey] === true;
+
+function setMenuView(open) {
+  if (open === menu.open) return;
+  if (open) {
+    menu.showModal();
+    drawMenuGlobe();
+  } else {
+    menu.close();
+  }
+  for (const button of menuTriggers) button.setAttribute('aria-expanded', String(open));
+}
+
+function dismissMenu() {
+  setMenuView(false);
+  if (menuInHistory()) history.back();
+}
+
+for (const button of menuTriggers) button.addEventListener('click', () => {
+  if (menu.open) return;
+  if (!menuInHistory()) {
+    try { history.pushState({ ...history.state, [menuHistoryKey]: true }, ''); }
+    catch { /* The menu can still open if history is unavailable. */ }
+  }
+  setMenuView(true);
 });
-menu.addEventListener('close',()=>{for(const b of menuTriggers)b.setAttribute('aria-expanded','false');});
-menu.addEventListener('click',e=>{
-  const a=e.target.closest('a');
-  if(!a||!a.hash||a.origin!==location.origin||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  menu.close();
+menu.addEventListener('cancel', event => {
+  event.preventDefault();
+  dismissMenu();
 });
-for(const d of [menu,caseStudy]) d.addEventListener('click',e=>{if(e.target!==d)return;const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close();});
+menu.querySelector('.menu-dismiss').addEventListener('submit', event => {
+  event.preventDefault();
+  dismissMenu();
+});
+const syncMenu = () => setMenuView(menuInHistory());
+addEventListener('popstate', syncMenu);
+addEventListener('pageshow', syncMenu);
+
+menu.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link?.hash || link.origin !== location.origin || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const target = $(link.hash.slice(1));
+  if (!target || !menuInHistory()) { setMenuView(false); return; }
+  // Replace the temporary overlay entry with the chapter. Back returns to the
+  // previous page position, rather than reopening a menu you already used.
+  const { [menuHistoryKey]: _, ...pageState } = history.state;
+  try { history.replaceState(pageState, '', link.href); }
+  catch { setMenuView(false); return; }
+  event.preventDefault();
+  setMenuView(false);
+  target.scrollIntoView({behavior: motionOff.matches ? 'instant' : 'smooth'});
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  target.focus({preventScroll:true});
+});
+caseStudy.addEventListener('click',e=>{if(e.target!==caseStudy)return;const b=caseStudy.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)caseStudy.close();});
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const motionOff={get matches(){return reducedMotion.matches||root.classList.contains('still');}};
 let current, queued=false, progress=0;
