@@ -10,6 +10,8 @@
   const hero = document.querySelector('.hero');
   const heroLayout = document.querySelector('.hero-layout');
   const picture = document.querySelector('.portrait img');
+  const about = document.getElementById('about');
+  const aboutHeadingRow = about.querySelector('.section-line');
   const seal = document.querySelector('.seal');
   const signature = document.querySelector('.signature');
   let route = [];
@@ -34,7 +36,8 @@
   let mobile = false, introAt = 0, over = false;
   let pointer = null, motionY = null, previousFrame = 0;
   let heroTile, footerTile, heroStarted = null, footerStarted = null;
-  const handoffEnd = 1.64;
+  const handoffEnd = 1.58;
+  let aboutStart = 0, aboutOpening = 0;
   const photoOk = () => portraitInk.length > 500;
   const cut = (x) => Math.max(0, Math.min(1, x));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -161,6 +164,9 @@
     w = nw; h = nh;
     mobile = w <= 740;
     viewportHero = heroLayout?.offsetHeight || h;
+    const top = about.getBoundingClientRect().top;
+    aboutStart = top + scrollY;
+    aboutOpening = Math.max(0, aboutHeadingRow.getBoundingClientRect().top - top);
     anchors = chapters.map(el => ({
       y: el.getBoundingClientRect().top + scrollY,
       light: el.classList.contains('light') && !(root.classList.contains('cinema-ready') && (el.id==='services'||el.id==='work'))
@@ -237,9 +243,9 @@
     hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
     const fromPortrait = ease(.25, .43, p);
     const intoName = ease(.43, .68, p);
-    const dissolve = ease(.74, 1.075, p);
-    const arrive = ease(.98, 1.46, p);
-    const handoff = ease(1.31, handoffEnd, p);
+    const dissolve = ease(.76, 1.04, p);
+    const arrive = ease(.84, 1.39, p);
+    const handoff = ease(1.25, handoffEnd, p);
     canvas.dataset.phase = p < .25 ? 'hero' : p < .43 ? 'portrait' : p < .62 ? 'assemble' : p < .82 ? 'name' : p < 1.27 ? 'scatter' : p < handoffEnd ? 'seal' : 'rail';
     if (p >= handoffEnd) {
       heroStarted = null;
@@ -249,7 +255,7 @@
     }
     footerStarted = null;
     delete canvas.dataset.footerMarquee;
-    if (p >= 1.31) canvas.dataset.journey = 'About';
+    if (p >= 1.25) canvas.dataset.journey = 'About';
     else delete canvas.dataset.journey;
     delete canvas.dataset.journeyDots;
     delete canvas.dataset.signatureFlow;
@@ -265,13 +271,25 @@
     const stride = mobile ? 3 : 4;
     const journeyShade = activeStyle(y + h * .55);
     const lineY = h * mix(.705, .455, ease(.27, .65, p));
-    const wordY = Math.min(h * .455 - h * .245 * dissolve,
-      viewportHero - y - (heroTile?.height || h * .25) * .39);
-    const nameOpacity = heroTile ? ease(.49, .65, p) * (1 - ease(.76, .94, p)) : 0;
+    // Pin the band to About's real top padding: it must never cross into
+    // the black hero or cover the About heading as the page scrolls.
+    const greyTop = aboutStart - actualY;
+    const wordY = greyTop + aboutOpening * .52;
+    const entering = ease(.12, .34, (h - wordY) / h);
+    const nameOpacity = heroTile ? entering * ease(.49, .68, p) * (1 - ease(.80, 1.06, p)) : 0;
     if (nameOpacity > .01) {
       heroStarted ??= timestamp;
       const offset = (timestamp - heroStarted) * (mobile ? .032 : .046) + (p - .49) * w * .8;
-      drawNameTile(heroTile, wordY, offset, nameOpacity);
+      const top = Math.max(0, greyTop);
+      const bottom = Math.min(h, greyTop + aboutOpening);
+      if (bottom > top) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, top, w, bottom - top);
+        ctx.clip();
+        drawNameTile(heroTile, wordY, offset, nameOpacity);
+        ctx.restore();
+      }
       canvas.dataset.heroMarquee = offset.toFixed(1);
       schedule();
     } else {
@@ -279,6 +297,7 @@
       delete canvas.dataset.heroMarquee;
     }
     const energy = Math.sin(Math.PI * dissolve);
+    const fall = ease(.73, 1.05, p) * (1 - arrive) * h * .19;
     const show = (animatedPortrait ? Math.max(.30 + .70 * blend, fade) : ease(.25, .38, p));
     const photoPhase = (1 - ease(.24, .45, p));
     // Progressively thin the same cloud, leaving enough particles for readable letters.
@@ -316,7 +335,7 @@
       py = mix(py, wordY + wy, intoName);
       if (energy > .001) {
         x += d.wind * w * .23 * energy;
-        py += d.spread * h * .33 * energy + energy * Math.sin(d.angle + burstPhase) * h * .09;
+        py += fall * (.65 + d.radius * .7) + d.spread * h * .26 * energy + energy * Math.sin(d.angle + burstPhase) * h * .09;
       }
       x = mix(x, ringX + d.cos * r * d.radius, arrive);
       py = mix(py, ringY + d.sin * r * d.radius, arrive);
