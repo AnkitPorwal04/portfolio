@@ -7,6 +7,7 @@
 
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const contrast = matchMedia('(forced-colors: active)');
   const hero = document.querySelector('.hero');
   const heroLayout = document.querySelector('.hero-layout');
   const picture = document.querySelector('.portrait img');
@@ -30,17 +31,21 @@
     ['Signature', '.signature', 'letters', .45]
   ];
   const chapters = [...document.querySelectorAll('main > .chapter')];
-  const stopped = () => reduced.matches || root.classList.contains('still');
+  const stopped = () => reduced.matches || contrast.matches || root.classList.contains('still');
 
   let w = 0, h = 0, dpr = 1, viewportHero = 1, frame = 0;
   let particles = [], anchors = [], portraitInk = [];
   let mobile = false, over = false;
-  const introDuration = 1650;
-  let intro = null;
-  function advanceIntro(state, timestamp, visible, atTop) {
-    if (!state || !atTop) return null;
-    if (!visible) return {elapsed: state.elapsed, last: null};
-    const elapsed = state.elapsed + (state.last === null ? 0 : Math.min(40, Math.max(0, timestamp - state.last)));
+  const gatherAt = 310, formAt = 890, introDuration = 1830;
+  const bootClass = 'hero-grain-boot';
+  let intro = root.classList.contains(bootClass) ? {elapsed: 0, last: null} : null;
+  let photoFailed = false;
+  function advanceIntro(state, timestamp, ready) {
+    if (!state || scrollY >= 24 || photoFailed || (!ready && !root.classList.contains(bootClass))) return null;
+    if (document.hidden) return {elapsed: state.elapsed, last: null};
+    const step = state.last === null ? 0 : Math.min(40, Math.max(0, timestamp - state.last));
+    // Keep the storm moving if the image is slow; never form a placeholder face.
+    const elapsed = Math.min(state.elapsed + step, ready ? introDuration : formAt);
     return elapsed < introDuration ? {elapsed, last: timestamp} : null;
   }
   let pointer = null, motionY = null, previousFrame = 0;
@@ -240,6 +245,40 @@
       target.y + strand * wave * spread + d.spread * 11, .70];
   }
 
+  function drawEntrance(timestamp, elapsed, bounds, shift, ready) {
+    const gather = ease(gatherAt, formAt, elapsed);
+    const form = ready ? ease(formAt, introDuration, elapsed) : 0;
+    const spark = mix(.12, .95, ease(gatherAt * .6, formAt, elapsed));
+    const spin = (timestamp * .002) % (2 * Math.PI);
+    const cx = bounds.left + bounds.width * .5;
+    const cy = bounds.top + shift + bounds.height * .51;
+    const span = Math.min(w * .46, bounds.width * .80);
+    const rise = Math.min(h * .36, bounds.height * .70);
+    for (const d of particles) {
+      // Start with scattered grains, then feed the same points into the storm.
+      const presence = mix(ease(d.tone - .09, d.tone + .015, spark), 1, form);
+      if (presence <= .002) continue;
+      const arm = Math.floor(d.tone * 3) * (2 * Math.PI / 3);
+      const angle = arm + spin + d.radius * 5.2 + d.spread * 1.9;
+      const radius = (.12 + d.radius * .88) * (1 + .19 * Math.sin(angle * 3 + d.angle));
+      const freeX = w * (.05 + .90 * d.u) + d.cos * Math.sin(spin + d.angle) * w * .041;
+      const freeY = h * (.14 + .70 * d.radius) + d.sin * h * .077;
+      const vortexX = cx + Math.cos(angle) * span * radius;
+      const vortexY = cy + Math.sin(angle) * rise * radius + d.spread * rise * .43;
+      const ink = ready ? portraitInk[Math.floor(d.u * portraitInk.length)] : null;
+      const x = mix(mix(freeX, vortexX, gather), ink ? bounds.left + bounds.width * ink[0] : cx, form);
+      const y = mix(mix(freeY, vortexY, gather), ink ? bounds.top + shift + bounds.height * ink[1] : cy, form);
+      const light = ink ? .055 + Math.pow(ink[2], 1.21) * 1.06 : 1;
+      ctx.globalAlpha = cut(presence * (.37 + d.brightness * .63) * mix(.55 + .28 * gather, light, form));
+      ctx.fillStyle = d.tone < mix(.14, .055, form) ? '#9e91fb' : '#f1eeeb';
+      const size = d.size * mix(.77 + .40 * gather, 1.07, form);
+      ctx.fillRect(x, y, size, size);
+    }
+    ctx.globalAlpha = 1;
+    canvas.dataset.heroIntro = elapsed < gatherAt ? 'loose' : elapsed <= formAt || !ready ? 'storm' : 'forming';
+    return form;
+  }
+
   function draw(timestamp) {
     frame = 0;
     ctx.globalAlpha = 1;
@@ -259,6 +298,7 @@
       delete canvas.dataset.aboutShape;
       delete canvas.dataset.aboutArrival;
       intro = null;
+      root.classList.remove(bootClass);
       delete canvas.dataset.heroIntro;
       canvas.dataset.phase = 'still';
       return;
@@ -278,14 +318,22 @@
     const p = y / viewportHero;
     const fade = ease(.25, .51, p);
     const animatedPortrait = photoOk();
-    // Start on the first drawable frame, not during image sampling or layout.
-    // Time in a hidden tab does not consume the portrait's entrance.
-    intro = advanceIntro(intro, timestamp, !document.hidden, actualY < 24);
-    const blend = intro ? ease(110, introDuration, intro.elapsed) : 1;
-    if (intro) canvas.dataset.heroIntro = blend.toFixed(3);
-    else delete canvas.dataset.heroIntro;
-    const portraitBase = animatedPortrait ? (mobile ? .27 : .17) * blend : 1;
+    intro = advanceIntro(intro, timestamp, animatedPortrait);
+    if (intro) {
+      const form = drawEntrance(timestamp, intro.elapsed, picture.getBoundingClientRect(), shift, animatedPortrait);
+      if (animatedPortrait) {
+        // Keep the bitmap dark until the grains already read as the portrait.
+        hero.style.setProperty('--portrait-solid', ((mobile ? .27 : .17) * ease(.76, 1, form)).toFixed(3));
+        root.classList.remove(bootClass);
+      }
+      canvas.dataset.phase = 'hero';
+      if (!document.hidden) schedule();
+      return;
+    }
+    delete canvas.dataset.heroIntro;
+    const portraitBase = animatedPortrait ? (mobile ? .27 : .17) : 1;
     hero.style.setProperty('--portrait-solid', ((1 - fade) * portraitBase).toFixed(3));
+    root.classList.remove(bootClass);
     hero.style.setProperty('--copy-solid', (1 - ease(.37, .71, p)).toFixed(3));
     const fromPortrait = ease(.25, .43, p);
     const intoName = ease(.43, .68, p);
@@ -347,12 +395,11 @@
     }
     const energy = Math.sin(Math.PI * dissolve);
     const fall = ease(.73, 1.05, p) * (1 - arrive) * h * .19;
-    const show = (animatedPortrait ? Math.max(.46 + .54 * blend, fade) : ease(.25, .38, p));
+    const show = (animatedPortrait ? 1 : ease(.25, .38, p));
     const photoPhase = (1 - ease(.24, .45, p));
     // Progressively thin the same cloud, leaving enough particles for readable letters.
     const thinning = ease(.28, .48, p);
     const cursor = over && pointer ? pointer : null;
-    const scatter = (1 - blend) * (1 - fromPortrait);
     const tintThreshold = mix(.055, .1, fromPortrait);
     const burstPhase = p * 5.2;
 
@@ -366,10 +413,6 @@
       const lineX = w * d.u;
       let x = mix(portrait.left + portrait.width * ink[0], lineX, fromPortrait);
       let py = mix(portrait.top + shift + portrait.height * ink[1], lineY + d.spread * 6, fromPortrait);
-      if (scatter > 0) {
-        x += d.cos * w * (.11 + d.radius * .44) * scatter;
-        py += d.sin * h * (.11 + d.radius * .60) * scatter;
-      }
       if (cursor && p < .35) {
         const dx = x - cursor.x, dy = py - cursor.y;
         const dist = Math.hypot(dx, dy);
@@ -544,13 +587,16 @@
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function refresh() { layout(); schedule(); }
-  function photoLoaded(){
-    portraitInk = samplePortrait();
-    if (photoOk() && scrollY < 20 && !stopped()) intro = {elapsed: 0, last: null};
+  function photoLoaded() {
+    try { portraitInk = samplePortrait(); } catch { portraitInk = []; }
+    photoFailed = !photoOk();
     schedule();
   }
   if (picture?.complete) photoLoaded();
-  else picture?.addEventListener('load', photoLoaded, { once: true });
+  else {
+    picture?.addEventListener('load', photoLoaded, { once: true });
+    picture?.addEventListener('error', photoLoaded, { once: true });
+  }
   hero.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || stopped()) return;
     pointer = {x:e.clientX,y:e.clientY}; over = true; schedule();
@@ -566,6 +612,7 @@
   addEventListener('portfolio-motion', refresh);
   addEventListener('portfolio-layout', refresh);
   reduced.addEventListener('change', refresh);
+  contrast.addEventListener('change', refresh);
   if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(document.querySelector('main'));
   refresh();
 })();
