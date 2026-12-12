@@ -3,11 +3,11 @@
 // Keep the Vercel root and the Pages subdirectory independent.
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'ankit-portfolio:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'offline-v4';
+const cacheName = cachePrefix + 'offline-v5';
 const files = [
   'index.html', 'manifest.webmanifest', 'app-install.js', 'site.css', 'controls.css',
   'grain.css', 'motion.css', 'scenes.css', 'site.js', 'grain.js', 'motion.js',
-  'projects.js', 'sand.js', 'scenes.js', 'grain.svg', 'portrait.png', 'favicon.svg',
+  'projects.js', 'sand.js', 'scenes.js', 'grain.svg', 'portrait.png', 'portrait-navy.jpg', 'favicon.svg',
   'favicon.png', 'icons/app-192.png', 'icons/app-512.png',
   'icons/maskable-512.png', 'icons/apple-touch.png'
 ];

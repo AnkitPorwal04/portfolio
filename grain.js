@@ -592,11 +592,9 @@
     photoFailed = !photoOk();
     schedule();
   }
+  picture?.addEventListener('load', photoLoaded);
+  picture?.addEventListener('error', photoLoaded);
   if (picture?.complete) photoLoaded();
-  else {
-    picture?.addEventListener('load', photoLoaded, { once: true });
-    picture?.addEventListener('error', photoLoaded, { once: true });
-  }
   hero.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || stopped()) return;
     pointer = {x:e.clientX,y:e.clientY}; over = true; schedule();

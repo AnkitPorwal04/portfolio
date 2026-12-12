@@ -24,6 +24,38 @@ for(const button of settingsButtons) button.addEventListener('click',()=>{
   settings.showModal();
   for(const b of settingsButtons)b.setAttribute('aria-expanded','true');
 });
+const portraitChoice=document.getElementById('portrait-setting');
+const portraitImage=document.querySelector('.hero .portrait img');
+const portraitStatus=document.getElementById('portrait-choice-status');
+if(portraitChoice&&portraitImage){
+  const options={navy:portraitImage.getAttribute('src'),original:portraitImage.dataset.originalSrc};
+  const storageKey='portfolio.heroPortrait';
+  let selected='navy',request=0;
+  async function choosePortrait(next){
+    const token=++request;
+    portraitStatus.hidden=true;
+    if(next===selected)return;
+    if(!Object.hasOwn(options,next))return;
+    try{
+      const candidate=new Image();
+      candidate.src=options[next];
+      await candidate.decode();
+      if(token!==request)return;
+      portraitImage.classList.toggle('portrait-preview',next==='navy');
+      portraitImage.src=options[next];
+      selected=next;
+      try{localStorage.setItem(storageKey,next)}catch{}
+    }catch{
+      if(token!==request)return;
+      portraitChoice.value=selected;
+      portraitStatus.textContent='That portrait could not load. The current one is still selected.';
+      portraitStatus.hidden=false;
+    }
+  }
+  try{if(localStorage.getItem(storageKey)==='original')portraitChoice.value='original'}catch{}
+  if(portraitChoice.value!=='navy')choosePortrait(portraitChoice.value);
+  portraitChoice.addEventListener('change',()=>choosePortrait(portraitChoice.value));
+}
 settings.addEventListener('close',()=>{for(const b of settingsButtons)b.setAttribute('aria-expanded','false');});
 settings.addEventListener('click',event=>{
   if(event.target!==settings)return;
