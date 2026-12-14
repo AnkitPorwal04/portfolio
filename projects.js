@@ -10,13 +10,13 @@ const projects = {
     stack:'Python · FastAPI · React · TypeScript', repo:'smart-llm-router'
   },
   rag:{
-    type:'Retrieval', title:'RAG Project',
-    summary:'Retrieve relevant passages before asking a model to answer.',
-    lead:'An experiment in pairing semantic search with language-model responses over a document collection.',
-    flow:['Documents','Embeddings','FAISS search','Answer'],
-    body:'Documents are split into chunks and embedded for similarity search. A query retrieves matching chunks from FAISS. The language model receives those passages as context, and Streamlit provides the interface.',
+    type:'Retrieval', title:'ContextIQ',
+    summary:'Ask a webpage a question and see the passages behind the answer.',
+    lead:'A retrieval-augmented AI assistant that answers questions about a configured webpage and shows the retrieved passages.',
+    flow:['Webpage','Ollama embeddings','FAISS search','Groq answer'],
+    body:'LangChain loads and chunks a configured webpage. Ollama creates the embeddings and FAISS retrieves the relevant passages. Groq generates an answer from that context, and Streamlit shows the retrieved passages alongside it.',
     label:'What to evaluate', note:'A fluent response is not proof of grounding. Retrieval quality and answer support are separate questions: did the search find the right passage, and did the answer use it?',
-    stack:'Python · LangChain · FAISS · Streamlit', repo:'RAG_Project'
+    stack:'Python · LangChain · Ollama · FAISS · Groq · Streamlit', repo:'RAG_Project'
   },
   image:{
     type:'Image generation', title:'ImaginAI',
