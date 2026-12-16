@@ -26,6 +26,7 @@ for(const button of settingsButtons) button.addEventListener('click',()=>{
 });
 const portraitChoice=document.getElementById('portrait-setting');
 const portraitImage=document.querySelector('.hero .portrait img');
+const menuPortrait=document.querySelector('.menu-image img');
 const portraitStatus=document.getElementById('portrait-choice-status');
 if(portraitChoice&&portraitImage){
   const options={navy:portraitImage.getAttribute('src'),original:portraitImage.dataset.originalSrc};
@@ -41,8 +42,11 @@ if(portraitChoice&&portraitImage){
       candidate.src=options[next];
       await candidate.decode();
       if(token!==request)return;
-      portraitImage.classList.toggle('portrait-preview',next==='navy');
-      portraitImage.src=options[next];
+      for(const image of [portraitImage,menuPortrait]){
+        if(!image)continue;
+        image.classList.toggle('portrait-preview',next==='navy');
+        image.src=options[next];
+      }
       selected=next;
       try{localStorage.setItem(storageKey,next)}catch{}
     }catch{
