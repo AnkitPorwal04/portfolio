@@ -21,7 +21,29 @@
     }, { once: true });
   }
 </script>
-<style>.hero .portrait .portrait-preview,.menu-image .portrait-preview {clip-path:polygon(35.25% 26.95%,35.17% 23.13%,35.89% 20.10%,37.64% 17.46%,39.71% 15.63%,42.90% 13.80%,45.69% 12.36%,50.48% 11.72%,54.63% 11.80%,58.05% 12.52%,61.96% 14.04%,64.99% 16.11%,67.15% 18.82%,68.66% 21.93%,69.46% 25.20%,68.82% 27.91%,68.26% 29.74%,68.82% 32.54%,68.18% 36.20%,67.78% 39.00%,67.94% 41.39%,67.46% 44.58%,66.43% 46.73%,65.07% 49.04%,64.75% 51.75%,64.19% 54.23%,62.92% 55.42%,62.92% 56.54%,63.64% 58.77%,65.87% 60.77%,70.10% 62.68%,74.40% 64.43%,79.43% 66.67%,84.21% 68.82%,87.80% 71.77%,89.79% 75.36%,90.91% 79.67%,93.62% 83.57%,95.30% 90.11%,96.81% 99.52%,6.78% 99.52%,7.02% 93.46%,7.74% 87.80%,9.25% 83.09%,9.97% 79.03%,11.72% 74.88%,13.88% 72.41%,17.46% 70.02%,22.49% 67.54%,28.23% 65.15%,33.73% 62.60%,37.64% 60.29%,40.51% 57.66%,41.15% 54.39%,41.31% 49.84%,40.75% 45.45%,40.03% 42.66%,38.20% 41.15%,36.92% 38.76%,36.28% 36.20%,36.52% 33.97%,37.16% 32.46%,36.52% 30.62%);}</style><style>.settings-body .portrait-setting{justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem}.portrait-setting select{background:#211d2b;border:1px solid #d7c9ff42;border-radius:.45rem;color:#faf8ff;font:inherit;padding:.45rem .65rem;color-scheme:dark}.portrait-setting select:focus-visible{outline:2px solid #ae9fff;outline-offset:2px}.portrait-choice-status{color:#e6b8ad}</style></head>
+<style>.hero .portrait .portrait-preview,.menu-image .portrait-preview {clip-path:polygon(35.25% 26.95%,35.17% 23.13%,35.89% 20.10%,37.64% 17.46%,39.71% 15.63%,42.90% 13.80%,45.69% 12.36%,50.48% 11.72%,54.63% 11.80%,58.05% 12.52%,61.96% 14.04%,64.99% 16.11%,67.15% 18.82%,68.66% 21.93%,69.46% 25.20%,68.82% 27.91%,68.26% 29.74%,68.82% 32.54%,68.18% 36.20%,67.78% 39.00%,67.94% 41.39%,67.46% 44.58%,66.43% 46.73%,65.07% 49.04%,64.75% 51.75%,64.19% 54.23%,62.92% 55.42%,62.92% 56.54%,63.64% 58.77%,65.87% 60.77%,70.10% 62.68%,74.40% 64.43%,79.43% 66.67%,84.21% 68.82%,87.80% 71.77%,89.79% 75.36%,90.91% 79.67%,93.62% 83.57%,95.30% 90.11%,96.81% 99.52%,6.78% 99.52%,7.02% 93.46%,7.74% 87.80%,9.25% 83.09%,9.97% 79.03%,11.72% 74.88%,13.88% 72.41%,17.46% 70.02%,22.49% 67.54%,28.23% 65.15%,33.73% 62.60%,37.64% 60.29%,40.51% 57.66%,41.15% 54.39%,41.31% 49.84%,40.75% 45.45%,40.03% 42.66%,38.20% 41.15%,36.92% 38.76%,36.28% 36.20%,36.52% 33.97%,37.16% 32.46%,36.52% 30.62%);}</style><style>.settings-body .portrait-setting{justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem}.portrait-setting select{background:#211d2b;border:1px solid #d7c9ff42;border-radius:.45rem;color:#faf8ff;font:inherit;padding:.45rem .65rem;color-scheme:dark}.portrait-setting select:focus-visible{outline:2px solid #ae9fff;outline-offset:2px}.portrait-choice-status{color:#e6b8ad}</style><style>
+  #open-source{margin-top:clamp(3.75rem,7vw,7rem);padding-top:clamp(1.3rem,2.5vw,2.4rem);border-top:1px solid var(--line);scroll-margin-top:1.25rem}
+  #open-source .oss-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.6rem}
+  #open-source .oss-title{font-size:clamp(2.6rem,5.1vw,5.7rem);font-weight:750;letter-spacing:-.073em;line-height:1;margin:.65rem 0}
+  #open-source .oss-kicker,#open-source .oss-status,#open-source .oss-meta{font:.78rem/1.5 ui-monospace,monospace;letter-spacing:.065em;color:var(--quiet)}
+  #open-source .oss-card{border:1px solid var(--line);border-radius:.8rem;overflow:hidden}
+  #open-source .oss-summary{position:relative;display:grid;gap:.8rem;padding:clamp(1.2rem,3vw,2.8rem)}
+  #open-source .oss-meta{display:flex;flex-wrap:wrap;gap:.55rem 1rem;align-items:center;justify-content:space-between}
+  #open-source .oss-status{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--line);padding:.35rem .65rem;border-radius:2rem;white-space:nowrap}
+  #open-source .oss-status::before{content:"";width:.55rem;height:.55rem;background:#35ab78;border-radius:50%;box-shadow:0 0 0 .18rem #35ab7833}
+  #open-source h4{font-size:clamp(2.1rem,4.3vw,4.7rem);line-height:.98;font-weight:750;letter-spacing:-.065em}
+  #open-source .oss-description{max-width:56ch;font-size:clamp(1rem,1.55vw,1.25rem);color:var(--quiet)}
+  #open-source .oss-links{display:flex;flex-wrap:wrap;gap:.65rem 1.4rem;margin-top:.6rem;font-size:.92rem}
+  #open-source .oss-links a{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem 0;text-decoration:underline;text-underline-offset:.27em}
+  #open-source .oss-links a:hover{text-decoration-thickness:2px}
+  #open-source details{border-top:1px solid var(--line);padding:0 clamp(1.2rem,3vw,2.8rem)}
+  #open-source summary{cursor:pointer;display:flex;justify-content:space-between;gap:1rem;align-items:center;font-weight:650;list-style:none;padding:1rem 0}
+  #open-source summary::-webkit-details-marker{display:none}
+  #open-source summary::after{content:"+";font:1.25rem/1 ui-monospace,monospace}
+  #open-source details[open] summary::after{content:"−"}
+  #open-source .oss-evidence{color:var(--quiet);max-width:68ch;padding:0 0 1.4rem}
+  @media(max-width:600px){#open-source .oss-head{align-items:flex-start;flex-direction:column;gap:.25rem}#open-source .oss-meta{align-items:flex-start;justify-content:flex-start}#open-source .oss-links{flex-direction:column;align-items:flex-start;gap:.3rem}}
+</style></head>
 <body id="top">
 <a class="skip" href="#about">Skip to content</a>
 <header class="topbar shell"><a href="#top" class="identity">Ankit Porwal <i></i><i></i></a><span class="role">Software Engineer · AI Infrastructure &amp; Evaluation</span><a class="position" href="#experience"><i></i> Experience</a><nav aria-label="Main"><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact</a></nav><button class="menu-trigger menu-plain" type="button" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false">Menu <b aria-hidden="true">••</b></button></header>
@@ -53,7 +75,7 @@
   <div class="process"><h3 class="reveal">How I review a run.</h3><ol class="reveal"><li>Define the behavior</li><li>Recreate the environment</li><li>Check the tests</li><li>Execute the patch</li><li>Read the trace</li><li>Record the verdict</li></ol></div>
 </div></section>
 <section class="chapter work light" id="work" data-label="Selected work"><div class="shell">
-  <div class="section-line"><span>(03)</span><h2>Selected work</h2><p>Personal and team projects</p></div>
+  <div class="section-line"><span>(03)</span><h2>Selected work</h2><p>Personal projects · <a class="under" href="#open-source">Open source</a></p></div>
   <h3 class="display reveal">Projects I’ve built.</h3><p class="offset lede reveal">Four experiments in routing, retrieval, image generation and computer vision.</p>
   <div class="project-list">
     <button class="project-row" data-project="router"><small>01</small><span><strong>Smart LLM Router</strong><span>Route simple requests quickly. Give complex ones a more capable model.</span></span><span class="row-meta">Model routing<br>Python · FastAPI · React</span><span class="row-icon" aria-hidden="true">＋</span></button>
@@ -62,6 +84,17 @@
     <button class="project-row" data-project="vision"><small>04</small><span><strong>Self-Drive Guardian</strong><span>A webcam-based driver-drowsiness prototype with audio alerts.</span></span><span class="row-meta">Computer vision<br>PyTorch · YOLOv5</span><span class="row-icon" aria-hidden="true">＋</span></button>
   </div>
   <p class="offset"><a class="under" href="https://github.com/AnkitPorwal04?tab=repositories">More on GitHub</a></p>
+  <section id="open-source" aria-labelledby="oss-title">
+    <header class="oss-head"><div><p class="oss-kicker">03 / 01 · COMMUNITY WORK</p><h3 class="oss-title" id="oss-title">Open source<br>contributions.</h3></div><p class="oss-kicker">Selected · merged upstream</p></header>
+    <article class="oss-card" aria-labelledby="syncproof-title"><div class="oss-summary">
+      <div class="oss-meta"><span>DEC 2026 · PYTHON · DATA ENGINEERING</span><span class="oss-status">Merged · #32</span></div>
+      <h4 id="syncproof-title">SyncProof</h4>
+      <p class="oss-description">Added a reproducible Python benchmark for snapshot comparison time and peak traced Python allocations.</p>
+      <div class="oss-links"><a href="https://github.com/Christiansada/SyncProof/pull/32">View merged PR <span aria-hidden="true">↗</span></a><a href="https://www.linkedin.com/feed/update/urn:li:activity:7540732221284941824/">Maintainer recognition <span aria-hidden="true">↗</span></a></div>
+      </div>
+      <details><summary>What the benchmark checks</summary><p class="oss-evidence">Its 1,000-row example detects a missing ID and a duplicate even when totals match. Timing and traced Python memory allocation are measured separately, and regression tests verify the expected results.</p></details>
+    </article>
+  </section>
 </div></section>
 <section class="chapter lab tone-wash" id="building" data-label="In the lab"><div class="shell">
   <div class="section-line"><span>(04)</span><h2>In the lab</h2><p>Two hands-on examples</p></div>
