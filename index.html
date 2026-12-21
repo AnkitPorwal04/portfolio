@@ -82,6 +82,9 @@
 .hero-copy .hero-oss-jump{display:inline-flex;align-items:center;gap:.65rem;margin-top:1.05rem;padding:.48rem .68rem .48rem .52rem;border:1px solid #ffffff35;border-radius:3rem;background:#111a;color:#e9e7ec;font-size:.83rem;white-space:nowrap;transition:background .25s,border-color .25s}.hero-copy .hero-oss-jump:hover{background:#6259e133;border-color:#9e95ff}.hero-oss-count{display:grid;place-items:center;min-width:1.75rem;height:1.75rem;background:#8278ff2a;color:#c3bcff;border-radius:50%;font: .75rem monospace}.hero-oss-jump>span:last-child{color:#a79dff;font-size:1rem}
 @media(max-width:740px){.hero-copy .hero-oss-jump{margin-top:.65rem;padding:.3rem .62rem .3rem .4rem;font-size:.76rem}.hero-oss-count{min-width:1.5rem;height:1.5rem}.hero .hero-copy h1{max-width:13ch}}
 @media(max-height:700px) and (min-width:741px){.hero-copy .hero-oss-jump{margin-top:.65rem}}
+/* Move the complete copy cluster up slightly, keeping its internal rhythm and portrait unchanged. */
+@media(min-width:741px){.hero .hero-copy{top:calc(47% - clamp(12px,1.8vh,20px))}}
+@media(min-width:371px) and (max-width:740px){.hero .hero-copy{bottom:calc(7.6rem + 8px)}}
 </style></head>
 <body id="top">
 <a class="skip" href="#about">Skip to content</a>
