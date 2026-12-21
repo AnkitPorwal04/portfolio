@@ -43,7 +43,22 @@ body::before{z-index:0;opacity:.13;mix-blend-mode:screen}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}#archive-field,.card-grains{display:none}.archive-sigil::before{transform:none}}
 html.still{scroll-behavior:auto}html.still #archive-field,html.still .card-grains{display:none}
 @media(forced-colors:active),print{#archive-field,.card-grains,#sand-rail{display:none}.sand-ready{scrollbar-width:auto}.sand-ready::-webkit-scrollbar{display:revert}}
-</style></head>
+</style>
+<script>
+  // Production only. Keep the Pages mirror, previews and local testing untracked.
+  if (['https://ankitporwal.vercel.app', 'https://ankitporwal.is-a.dev'].includes(window.location.origin)) {
+    window.va = window.va || function () {
+      (window.vaq = window.vaq || []).push(arguments);
+    };
+    window.addEventListener('DOMContentLoaded', () => {
+      const script = document.createElement('script');
+      script.src = '/_vercel/insights/script.js';
+      script.async = true;
+      document.head.append(script);
+    }, { once: true });
+  }
+</script>
+</head>
 <body>
 <a class="skip" href="#archive">Skip to contributions</a>
 <div class="wrap">
