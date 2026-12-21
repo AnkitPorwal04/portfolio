@@ -46,7 +46,7 @@
   #open-source .oss-links{display:flex;flex-wrap:wrap;gap:.55rem 1.2rem;font-size:.92rem}
   #open-source .oss-links a{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem 0;text-decoration:underline;text-underline-offset:.27em;white-space:nowrap}
   #open-source .oss-links a:hover{text-decoration-thickness:2px}
-  #open-source .oss-controls{display:flex;align-items:center;gap:.9rem;justify-content:space-between;margin-top:1rem}
+  #open-source .oss-controls{display:flex;align-items:center;gap:.9rem;justify-content:space-between;margin:0 0 .95rem}
   #open-source .oss-controls[hidden]{display:none}
   #open-source .oss-pagination{display:flex;align-items:center;gap:.35rem;flex:1}
   #open-source .oss-dot{border:0;background:none;position:relative;height:2.2rem;width:clamp(2rem,6vw,4.6rem);padding:0;cursor:pointer}
@@ -105,6 +105,11 @@
   <p class="offset"><a class="under" href="https://github.com/AnkitPorwal04?tab=repositories">More on GitHub</a></p>
   <section id="open-source" aria-labelledby="oss-title">
     <header class="oss-head"><div><p class="oss-kicker">03 / 01 · COMMUNITY WORK</p><h3 class="oss-title" id="oss-title">Open source<br>contributions.</h3></div><p class="oss-kicker">04 recent merges · Swipe to explore</p></header>
+    <div class="oss-controls" id="oss-controls" hidden aria-label="Contribution navigation">
+      <span class="oss-count" id="oss-count" aria-live="polite" aria-atomic="true">01 / 04</span>
+      <div class="oss-pagination" role="group" aria-label="Jump to a contribution"><button type="button" class="oss-dot" aria-label="Show SyncProof" aria-current="true" data-oss-index="0"></button><button type="button" class="oss-dot" aria-label="Show PromptPrinter" aria-current="false" data-oss-index="1"></button><button type="button" class="oss-dot" aria-label="Show WhisperKey" aria-current="false" data-oss-index="2"></button><button type="button" class="oss-dot" aria-label="Show ODEA" aria-current="false" data-oss-index="3"></button></div>
+      <div class="oss-arrows"><button class="oss-arrow" type="button" id="oss-prev" aria-label="Previous contribution" disabled>←</button><button class="oss-arrow" type="button" id="oss-next" aria-label="Next contribution">→</button></div>
+    </div>
     <div id="oss-rail" class="oss-rail" tabindex="0" aria-label="Four recent merged open-source contributions. Use left and right arrow keys to explore." role="region">
       <article class="oss-card" data-tone="benchmark" aria-labelledby="oss-syncproof">
         <div class="oss-meta"><span>01 · DEC 2026 · PYTHON</span><span class="oss-status">Merged · #32</span></div>
@@ -134,11 +139,6 @@
         </div>
         <div class="oss-footer"><p class="oss-evidence">The Dockerfile and startup defaults now agree. Tagged release builds still supply their explicit version; the maintainer merged the correction after CI.</p><div class="oss-links"><a href="https://github.com/human-in-command/odea/pull/1376">View merged PR <span aria-hidden="true">↗</span></a></div></div>
       </article>
-    </div>
-    <div class="oss-controls" id="oss-controls" hidden aria-label="Contribution navigation">
-      <span class="oss-count" id="oss-count" aria-live="polite" aria-atomic="true">01 / 04</span>
-      <div class="oss-pagination" role="group" aria-label="Jump to a contribution"><button type="button" class="oss-dot" aria-label="Show SyncProof" aria-current="true" data-oss-index="0"></button><button type="button" class="oss-dot" aria-label="Show PromptPrinter" aria-current="false" data-oss-index="1"></button><button type="button" class="oss-dot" aria-label="Show WhisperKey" aria-current="false" data-oss-index="2"></button><button type="button" class="oss-dot" aria-label="Show ODEA" aria-current="false" data-oss-index="3"></button></div>
-      <div class="oss-arrows"><button class="oss-arrow" type="button" id="oss-prev" aria-label="Previous contribution" disabled>←</button><button class="oss-arrow" type="button" id="oss-next" aria-label="Next contribution">→</button></div>
     </div>
     <script>
       (() => {
