@@ -22,27 +22,45 @@
   }
 </script>
 <style>.hero .portrait .portrait-preview,.menu-image .portrait-preview {clip-path:polygon(35.25% 26.95%,35.17% 23.13%,35.89% 20.10%,37.64% 17.46%,39.71% 15.63%,42.90% 13.80%,45.69% 12.36%,50.48% 11.72%,54.63% 11.80%,58.05% 12.52%,61.96% 14.04%,64.99% 16.11%,67.15% 18.82%,68.66% 21.93%,69.46% 25.20%,68.82% 27.91%,68.26% 29.74%,68.82% 32.54%,68.18% 36.20%,67.78% 39.00%,67.94% 41.39%,67.46% 44.58%,66.43% 46.73%,65.07% 49.04%,64.75% 51.75%,64.19% 54.23%,62.92% 55.42%,62.92% 56.54%,63.64% 58.77%,65.87% 60.77%,70.10% 62.68%,74.40% 64.43%,79.43% 66.67%,84.21% 68.82%,87.80% 71.77%,89.79% 75.36%,90.91% 79.67%,93.62% 83.57%,95.30% 90.11%,96.81% 99.52%,6.78% 99.52%,7.02% 93.46%,7.74% 87.80%,9.25% 83.09%,9.97% 79.03%,11.72% 74.88%,13.88% 72.41%,17.46% 70.02%,22.49% 67.54%,28.23% 65.15%,33.73% 62.60%,37.64% 60.29%,40.51% 57.66%,41.15% 54.39%,41.31% 49.84%,40.75% 45.45%,40.03% 42.66%,38.20% 41.15%,36.92% 38.76%,36.28% 36.20%,36.52% 33.97%,37.16% 32.46%,36.52% 30.62%);}</style><style>.settings-body .portrait-setting{justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem}.portrait-setting select{background:#211d2b;border:1px solid #d7c9ff42;border-radius:.45rem;color:#faf8ff;font:inherit;padding:.45rem .65rem;color-scheme:dark}.portrait-setting select:focus-visible{outline:2px solid #ae9fff;outline-offset:2px}.portrait-choice-status{color:#e6b8ad}</style><style>
+  .oss-jump{margin-top:1.55rem;display:flex;align-items:center;gap:.85rem;max-width:max-content;border:1px solid #ffffff32;border-radius:4rem;padding:.65rem 1rem .65rem .68rem;font-size:.88rem;color:var(--ink);transition:background .2s,border .2s}
+  .oss-jump:hover{background:#ffffff0b;border-color:#9890ff}.oss-jump strong{display:grid;place-items:center;min-width:2.1rem;height:2.1rem;border-radius:50%;background:#8278ff;color:#111;font-size:.9rem}.oss-jump span{color:#aaa5ff}
   #open-source{margin-top:clamp(3.75rem,7vw,7rem);padding-top:clamp(1.3rem,2.5vw,2.4rem);border-top:1px solid var(--line);scroll-margin-top:1.25rem}
-  #open-source .oss-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.6rem}
+  #open-source .oss-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.35rem}
   #open-source .oss-title{font-size:clamp(2.6rem,5.1vw,5.7rem);font-weight:750;letter-spacing:-.073em;line-height:1;margin:.65rem 0}
-  #open-source .oss-kicker,#open-source .oss-status,#open-source .oss-meta{font:.78rem/1.5 ui-monospace,monospace;letter-spacing:.065em;color:var(--quiet)}
-  #open-source .oss-card{border:1px solid var(--line);border-radius:.8rem;overflow:hidden}
-  #open-source .oss-summary{position:relative;display:grid;gap:.8rem;padding:clamp(1.2rem,3vw,2.8rem)}
-  #open-source .oss-meta{display:flex;flex-wrap:wrap;gap:.55rem 1rem;align-items:center;justify-content:space-between}
+  #open-source .oss-kicker,#open-source .oss-status,#open-source .oss-meta,#open-source .oss-count,#open-source .oss-figure figcaption{font:.78rem/1.5 ui-monospace,monospace;letter-spacing:.065em;color:var(--quiet)}
+  #open-source .oss-rail{position:relative;display:flex;gap:1rem;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#8278ff55 transparent;padding:0 0 .8rem;scroll-behavior:smooth;min-width:0}
+  #open-source .oss-rail::after{content:"";flex:0 0 calc(12% - 1rem)}
+  #open-source .oss-card{--accent:#9990ff;flex:0 0 88%;min-width:0;border:1px solid var(--line);border-radius:.8rem;overflow:hidden;scroll-snap-align:start;display:grid;grid-template-rows:auto 1fr auto;gap:clamp(1.15rem,2.6vw,2.6rem);padding:clamp(1.25rem,3vw,3rem);background:linear-gradient(135deg,#8278ff09,transparent 48%);position:relative}
+  #open-source .oss-card[data-tone=calendar]{--accent:#7dcfa5}#open-source .oss-card[data-tone=voice]{--accent:#c29ae5}#open-source .oss-card[data-tone=container]{--accent:#e5b28c}
+  #open-source .oss-meta{display:flex;gap:.5rem .85rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
   #open-source .oss-status{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--line);padding:.35rem .65rem;border-radius:2rem;white-space:nowrap}
-  #open-source .oss-status::before{content:"";width:.55rem;height:.55rem;background:#35ab78;border-radius:50%;box-shadow:0 0 0 .18rem #35ab7833}
-  #open-source h4{font-size:clamp(2.1rem,4.3vw,4.7rem);line-height:.98;font-weight:750;letter-spacing:-.065em}
-  #open-source .oss-description{max-width:56ch;font-size:clamp(1rem,1.55vw,1.25rem);color:var(--quiet)}
-  #open-source .oss-links{display:flex;flex-wrap:wrap;gap:.65rem 1.4rem;margin-top:.6rem;font-size:.92rem}
-  #open-source .oss-links a{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem 0;text-decoration:underline;text-underline-offset:.27em}
+  #open-source .oss-status::before{content:"";width:.52rem;height:.52rem;background:#35ab78;border-radius:50%;box-shadow:0 0 0 .18rem #35ab7833}
+  #open-source .oss-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(.9rem,4vw,4.4rem);align-items:center}
+  #open-source .oss-main h4{font-size:clamp(2.25rem,4.8vw,5.2rem);line-height:.98;font-weight:750;letter-spacing:-.068em;margin-bottom:.8rem;overflow-wrap:anywhere}
+  #open-source .oss-description{max-width:44ch;font-size:clamp(1rem,1.55vw,1.24rem);color:var(--quiet)}
+  #open-source .oss-figure{margin:0;color:var(--accent);border:1px solid var(--line);border-radius:.65rem;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 55% 45%,#8278ff13,transparent 75%);position:relative}
+  #open-source .oss-figure svg{display:block;width:100%;height:auto;aspect-ratio:2}
+  #open-source .oss-figure figcaption{border-top:1px solid var(--line);padding:.48rem .65rem;font-size:.68rem;letter-spacing:.06em}
+  #open-source .oss-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem 2rem;align-items:end;border-top:1px solid var(--line);padding-top:1.05rem}
+  #open-source .oss-evidence{max-width:64ch;color:var(--quiet);font-size:.91rem}
+  #open-source .oss-links{display:flex;flex-wrap:wrap;gap:.55rem 1.2rem;font-size:.92rem}
+  #open-source .oss-links a{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem 0;text-decoration:underline;text-underline-offset:.27em;white-space:nowrap}
   #open-source .oss-links a:hover{text-decoration-thickness:2px}
-  #open-source details{border-top:1px solid var(--line);padding:0 clamp(1.2rem,3vw,2.8rem)}
-  #open-source summary{cursor:pointer;display:flex;justify-content:space-between;gap:1rem;align-items:center;font-weight:650;list-style:none;padding:1rem 0}
-  #open-source summary::-webkit-details-marker{display:none}
-  #open-source summary::after{content:"+";font:1.25rem/1 ui-monospace,monospace}
-  #open-source details[open] summary::after{content:"−"}
-  #open-source .oss-evidence{color:var(--quiet);max-width:68ch;padding:0 0 1.4rem}
-  @media(max-width:600px){#open-source .oss-head{align-items:flex-start;flex-direction:column;gap:.25rem}#open-source .oss-meta{align-items:flex-start;justify-content:flex-start}#open-source .oss-links{flex-direction:column;align-items:flex-start;gap:.3rem}}
+  #open-source .oss-controls{display:flex;align-items:center;gap:.9rem;justify-content:space-between;margin-top:1rem}
+  #open-source .oss-controls[hidden]{display:none}
+  #open-source .oss-pagination{display:flex;align-items:center;gap:.35rem;flex:1}
+  #open-source .oss-dot{border:0;background:none;position:relative;height:2.2rem;width:clamp(2rem,6vw,4.6rem);padding:0;cursor:pointer}
+  #open-source .oss-dot::before{content:"";position:absolute;top:50%;left:0;right:0;height:2px;background:currentColor;opacity:.26;transform:translateY(-50%)}
+  #open-source .oss-dot[aria-current=true]::before{height:3px;opacity:1;background:#8278ff}
+  #open-source .oss-dot:hover::before{opacity:.75}
+  #open-source .oss-arrows{display:flex;gap:.5rem;align-items:center}
+  #open-source .oss-arrow{width:2.75rem;height:2.75rem;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font-size:1.25rem;display:grid;place-items:center}
+  #open-source .oss-arrow:hover:not(:disabled){border-color:#8278ff;background:#8278ff16}#open-source .oss-arrow:disabled{opacity:.35;cursor:default}
+  #open-source .oss-count{font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media(max-width:950px){#open-source .oss-footer{grid-template-columns:1fr;gap:.55rem}#open-source .oss-main{gap:1.5rem}}
+  @media(max-width:650px){#open-source .oss-head{align-items:flex-start;flex-direction:column;gap:.25rem}#open-source .oss-rail{gap:.6rem}#open-source .oss-card{flex-basis:calc(100% - .65rem);gap:1rem}#open-source .oss-rail::after{flex-basis:.05rem}#open-source .oss-main{grid-template-columns:1fr;gap:.85rem}#open-source .oss-figure svg{max-height:7.2rem}#open-source .oss-figure figcaption{font-size:.62rem}#open-source .oss-meta{justify-content:flex-start}#open-source .oss-links{gap:.2rem 1.05rem}#open-source .oss-arrow{width:2.45rem;height:2.45rem}.oss-jump{margin-top:1.35rem}}
+  @media(prefers-reduced-motion:reduce){#open-source .oss-rail{scroll-behavior:auto}}
+  html.still #open-source .oss-rail{scroll-behavior:auto}
 </style></head>
 <body id="top">
 <a class="skip" href="#about">Skip to content</a>
@@ -59,6 +77,7 @@
   <div class="section-line"><span>(01)</span><h2>About me</h2><p>Gurugram, India</p></div>
   <div class="about-grid"><p class="statement reveal">The most important part of an AI benchmark is what you <strong>don’t</strong> see on the leaderboard: <strong>the environment, the tests, and the evidence behind each score.</strong> That’s where I work.</p><div class="seal" aria-hidden="true"><svg viewBox="0 0 210 210"><defs><path id="ring" d="M105,105 m-83,0 a83,83 0 1,1 166,0 a83,83 0 1,1 -166,0"/><pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.25" fill="#7973f2"/></pattern></defs><circle cx="105" cy="105" r="74" fill="url(#dot)" opacity=".72"/><circle cx="105" cy="105" r="61" fill="#141414" stroke="#7973f2" stroke-width=".6"/><text textLength="518" fill="#dfdfe3" font-size="11"><textPath href="#ring">ANKIT PORWAL  ·  AI INFRASTRUCTURE  ·  EVIDENCE OVER SCORES  ·  </textPath></text><path d="M75 107h15l9-28 13 53 8-25h15" fill="none" stroke="#aaa6ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
   <p class="offset lede reveal">I build the systems that run coding agents and verify their patches. I focus on reproducibility, automated checks, and spotting when benchmark scores overstate what a model solved.</p>
+  <a class="offset oss-jump" href="#open-source"><strong aria-hidden="true">04</strong> Explore 4 recent merged open-source contributions <span aria-hidden="true">↗</span></a>
   <div class="figures reveal" data-dot-figures><div><strong>8+</strong><p>Languages covered by the team’s coding benchmark harness</p></div><div><strong>4</strong><p>Personal projects featured below</p></div><div><strong>2024</strong><p>Started in AI evaluation</p></div><div><strong>IST</strong><p>Working from India</p></div></div>
 </div></section>
 <section class="chapter services light tone-wash" id="services" data-label="What I do"><div class="shell">
@@ -85,15 +104,80 @@
   </div>
   <p class="offset"><a class="under" href="https://github.com/AnkitPorwal04?tab=repositories">More on GitHub</a></p>
   <section id="open-source" aria-labelledby="oss-title">
-    <header class="oss-head"><div><p class="oss-kicker">03 / 01 · COMMUNITY WORK</p><h3 class="oss-title" id="oss-title">Open source<br>contributions.</h3></div><p class="oss-kicker">Selected · merged upstream</p></header>
-    <article class="oss-card" aria-labelledby="syncproof-title"><div class="oss-summary">
-      <div class="oss-meta"><span>DEC 2026 · PYTHON · DATA ENGINEERING</span><span class="oss-status">Merged · #32</span></div>
-      <h4 id="syncproof-title">SyncProof</h4>
-      <p class="oss-description">Added a reproducible Python benchmark for snapshot comparison time and peak traced Python allocations.</p>
-      <div class="oss-links"><a href="https://github.com/Christiansada/SyncProof/pull/32">View merged PR <span aria-hidden="true">↗</span></a><a href="https://www.linkedin.com/feed/update/urn:li:activity:7540732221284941824/">Maintainer recognition <span aria-hidden="true">↗</span></a></div>
-      </div>
-      <details><summary>What the benchmark checks</summary><p class="oss-evidence">Its 1,000-row example detects a missing ID and a duplicate even when totals match. Timing and traced Python memory allocation are measured separately, and regression tests verify the expected results.</p></details>
-    </article>
+    <header class="oss-head"><div><p class="oss-kicker">03 / 01 · COMMUNITY WORK</p><h3 class="oss-title" id="oss-title">Open source<br>contributions.</h3></div><p class="oss-kicker">04 recent merges · Swipe to explore</p></header>
+    <div id="oss-rail" class="oss-rail" tabindex="0" aria-label="Four recent merged open-source contributions. Use left and right arrow keys to explore." role="region">
+      <article class="oss-card" data-tone="benchmark" aria-labelledby="oss-syncproof">
+        <div class="oss-meta"><span>01 · DEC 2026 · PYTHON</span><span class="oss-status">Merged · #32</span></div>
+        <div class="oss-main"><div><h4 id="oss-syncproof">SyncProof</h4><p class="oss-description">Added a reproducible benchmark for snapshot comparison time and peak traced Python allocations.</p></div>
+          <figure class="oss-figure"><svg viewBox="0 0 360 180" aria-hidden="true"><defs><pattern id="oss-grid-syncproof" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="currentColor" opacity=".2"/></pattern></defs><rect x="0" y="0" width="360" height="180" fill="url(#oss-grid-syncproof)"/><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M42 45h107v91H42zM211 45h107v91H211z" opacity=".6"/><path d="M42 66h107M42 88h107M42 110h107M211 66h107M211 88h107M211 110h107M77 45v91M246 45v91" opacity=".32"/><path d="M149 56h62M149 78h62" opacity=".9"/><path d="M149 100c34 0 27 24 62 24m-62 0c34 0 27-24 62-24" stroke-dasharray="3 6"/><circle cx="180" cy="100" r="7" fill="currentColor" fill-opacity=".15"/></g><g fill="currentColor" font-family="monospace" font-size="10"><text x="50" y="60">A</text><text x="219" y="60">B</text><text x="152" y="28">COMPARE</text><text x="135" y="158">Δ  ·  01 / 01</text></g></svg><figcaption>SNAPSHOT COMPARISON · MATCH / MISSING / DUPLICATE</figcaption></figure>
+        </div>
+        <div class="oss-footer"><p class="oss-evidence">The 1,000-row example detects a missing ID and a duplicate even when row counts match. Timing and allocation measurements run separately, with regression tests for correctness.</p><div class="oss-links"><a href="https://github.com/Christiansada/SyncProof/pull/32">View merged PR <span aria-hidden="true">↗</span></a><a href="https://www.linkedin.com/feed/update/urn:li:activity:7540732221284941824/">Maintainer recognition <span aria-hidden="true">↗</span></a></div></div>
+      </article>
+      <article class="oss-card" data-tone="calendar" aria-labelledby="oss-promptprinter">
+        <div class="oss-meta"><span>02 · DEC 2026 · TYPESCRIPT</span><span class="oss-status">Merged · #569</span></div>
+        <div class="oss-main"><div><h4 id="oss-promptprinter">PromptPrinter</h4><p class="oss-description">Corrected Gregorian date parsing to reject impossible month-end dates, including century exceptions.</p></div>
+          <figure class="oss-figure"><svg viewBox="0 0 360 180" aria-hidden="true"><defs><pattern id="oss-grid-promptprinter" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="currentColor" opacity=".2"/></pattern></defs><rect x="0" y="0" width="360" height="180" fill="url(#oss-grid-promptprinter)"/><g fill="none" stroke="currentColor" stroke-width="1.1"><rect x="58" y="32" width="244" height="119" rx="9" opacity=".55"/><path d="M58 57h244M93 57v94M128 57v94M163 57v94M198 57v94M233 57v94M268 57v94M58 80h244M58 104h244M58 128h244" opacity=".25"/><rect x="234" y="105" width="32" height="21" rx="3" fill="currentColor" fill-opacity=".18"/><path d="M253 114l4 4 7-9" stroke-width="2"/><path d="M118 24v18M242 24v18" stroke-width="2"/></g><g fill="currentColor" font-family="monospace" font-size="10"><text x="72" y="49">FEBRUARY</text><text x="74" y="119">24</text><text x="110" y="119">25</text><text x="145" y="119">26</text><text x="180" y="119">27</text><text x="215" y="119">28</text><text x="240" y="119">29</text><text x="272" y="119">30</text><text x="267" y="46">2000</text></g></svg><figcaption>GREGORIAN CALENDAR · LEAP / CENTURY RULES</figcaption></figure>
+        </div>
+        <div class="oss-footer"><p class="oss-evidence">Regression coverage distinguishes real and invalid February dates and shorter months. The maintainer confirmed the leap-year behavior and local checks.</p><div class="oss-links"><a href="https://github.com/BajKasum/PromptPrinter/pull/569">View merged PR <span aria-hidden="true">↗</span></a></div></div>
+      </article>
+      <article class="oss-card" data-tone="voice" aria-labelledby="oss-whisperkey">
+        <div class="oss-meta"><span>03 · DEC 2026 · PYTHON</span><span class="oss-status">Merged · #88</span></div>
+        <div class="oss-main"><div><h4 id="oss-whisperkey">WhisperKey</h4><p class="oss-description">Stripped nested Markdown blockquote markers from read-aloud text while preserving meaningful greater-than symbols.</p></div>
+          <figure class="oss-figure"><svg viewBox="0 0 360 180" aria-hidden="true"><defs><pattern id="oss-grid-whisperkey" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="currentColor" opacity=".2"/></pattern></defs><rect x="0" y="0" width="360" height="180" fill="url(#oss-grid-whisperkey)"/><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M32 56h118v68H32zM212 56h116v68H212z" opacity=".55"/><path d="M155 90h47m-9-7 9 7-9 7"/><path d="M221 90h8l4-10 7 20 8-35 7 52 8-40 7 21 6-13 8 4h32" stroke-width="2"/><path d="M40 115h100M221 115h100" opacity=".3"/></g><g fill="currentColor" font-family="monospace" font-size="13"><text x="42" y="83">&gt;&gt; &gt;</text><text x="42" y="100">message</text></g><g fill="currentColor" font-family="monospace" font-size="10"><text x="52" y="41">MARKDOWN</text><text x="242" y="41">AUDIO</text><text x="135" y="148">NORMALIZE</text></g></svg><figcaption>MARKDOWN NORMALIZATION · READ-ALOUD</figcaption></figure>
+        </div>
+        <div class="oss-footer"><p class="oss-evidence">Regression tests cover nested quotes, escaped literal markers, inline code and comparisons; the focused reading test suite passed.</p><div class="oss-links"><a href="https://github.com/ozkanerbatuhan/whisperkey/pull/88">View merged PR <span aria-hidden="true">↗</span></a></div></div>
+      </article>
+      <article class="oss-card" data-tone="container" aria-labelledby="oss-odea">
+        <div class="oss-meta"><span>04 · DEC 2026 · DOCKER / SHELL</span><span class="oss-status">Merged · #1376</span></div>
+        <div class="oss-main"><div><h4 id="oss-odea">ODEA</h4><p class="oss-description">Fixed unversioned Docker builds to use a publisher-compatible 0.0.0-dev fallback.</p></div>
+          <figure class="oss-figure"><svg viewBox="0 0 360 180" aria-hidden="true"><defs><pattern id="oss-grid-odea" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="currentColor" opacity=".2"/></pattern></defs><rect x="0" y="0" width="360" height="180" fill="url(#oss-grid-odea)"/><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M64 52l53-25 53 25v57l-53 25-53-25z M64 52l53 25 53-25M117 77v57" opacity=".65"/><path d="M190 76h104m-10-7 10 7-10 7"/><rect x="192" y="92" width="107" height="31" rx="5" fill="currentColor" fill-opacity=".09"/><path d="M87 74l10 4v12l-10-4zM101 80l10 4v12l-10-4zM123 84l10-5v13l-10 4zM137 77l10-5v13l-10 4z" opacity=".7"/></g><g fill="currentColor" font-family="monospace" font-size="10"><text x="76" y="150">BUILD</text><text x="202" y="65">STARTUP</text><text x="207" y="111">0.0.0-dev</text></g></svg><figcaption>CONTAINER STARTUP · DEVELOPMENT VERSION</figcaption></figure>
+        </div>
+        <div class="oss-footer"><p class="oss-evidence">The Dockerfile and startup defaults now agree. Tagged release builds still supply their explicit version; the maintainer merged the correction after CI.</p><div class="oss-links"><a href="https://github.com/human-in-command/odea/pull/1376">View merged PR <span aria-hidden="true">↗</span></a></div></div>
+      </article>
+    </div>
+    <div class="oss-controls" id="oss-controls" hidden aria-label="Contribution navigation">
+      <span class="oss-count" id="oss-count" aria-live="polite" aria-atomic="true">01 / 04</span>
+      <div class="oss-pagination" role="group" aria-label="Jump to a contribution"><button type="button" class="oss-dot" aria-label="Show SyncProof" aria-current="true" data-oss-index="0"></button><button type="button" class="oss-dot" aria-label="Show PromptPrinter" aria-current="false" data-oss-index="1"></button><button type="button" class="oss-dot" aria-label="Show WhisperKey" aria-current="false" data-oss-index="2"></button><button type="button" class="oss-dot" aria-label="Show ODEA" aria-current="false" data-oss-index="3"></button></div>
+      <div class="oss-arrows"><button class="oss-arrow" type="button" id="oss-prev" aria-label="Previous contribution" disabled>←</button><button class="oss-arrow" type="button" id="oss-next" aria-label="Next contribution">→</button></div>
+    </div>
+    <script>
+      (() => {
+        const track=document.getElementById('oss-rail'), cards=[...track.querySelectorAll('.oss-card')];
+        const dots=[...document.querySelectorAll('#oss-controls .oss-dot')], prev=document.getElementById('oss-prev'), next=document.getElementById('oss-next'), count=document.getElementById('oss-count');
+        let selected=0, frame=0, target=null;
+        const position=card=>card.getBoundingClientRect().left-track.getBoundingClientRect().left+track.scrollLeft;
+        const show=i=>{
+          selected=i;count.textContent=String(i+1).padStart(2,'0')+' / '+String(cards.length).padStart(2,'0');
+          prev.disabled=i===0;next.disabled=i===cards.length-1;
+          dots.forEach((d,j)=>d.setAttribute('aria-current',String(i===j)));
+        };
+        const update=()=>{
+          frame=0;const x=track.scrollLeft;let best=0,distance=Infinity;
+          cards.forEach((c,i)=>{const delta=Math.abs(position(c)-x);if(delta<distance){distance=delta;best=i;}});
+          if(best!==selected) show(best);
+          if(target!==null && Math.abs(position(cards[target])-x)<3) target=null;
+        };
+        const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
+        const jump=i=>{
+          i=Math.max(0,Math.min(cards.length-1,i));target=i;
+          const still=matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('still');
+          track.scrollTo({left:position(cards[i]),behavior:still?'instant':'smooth'});
+          show(i);
+          schedule();
+        };
+        const move=delta=>jump((target??selected)+delta);
+        prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+        dots.forEach(d=>d.addEventListener('click',()=>jump(Number(d.dataset.ossIndex))));
+        track.addEventListener('keydown',e=>{
+          if(e.target!==track||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+          e.preventDefault();if(e.key==='Home')jump(0);else if(e.key==='End')jump(cards.length-1);else move(e.key==='ArrowRight'?1:-1);
+        });
+        track.addEventListener('scroll',schedule,{passive:true});
+        ['wheel','pointerdown','touchstart'].forEach(event=>track.addEventListener(event,()=>{target=null;},{passive:true}));
+        window.addEventListener('resize',()=>{target=null;schedule();},{passive:true});
+        document.getElementById('oss-controls').hidden=false;show(0);
+      })();
+    </script>
   </section>
 </div></section>
 <section class="chapter lab tone-wash" id="building" data-label="In the lab"><div class="shell">
