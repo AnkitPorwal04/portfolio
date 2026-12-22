@@ -43,7 +43,8 @@
   scroll=mix(scroll,scrollY,.16);const elapsed=t-start, phase=ease((elapsed-300)/1500);
   const rect=canvas.getBoundingClientRect(),area=sigil.getBoundingClientRect();
   if(rect.bottom>0&&rect.top<innerHeight){const [w,h]=size(canvas,introCtx);
-   const cx=area.left-rect.left+area.width*.49,cy=area.top-rect.top+area.height*.43,radius=Math.min(area.width*.45,area.height*.53);
+   const narrow=matchMedia('(max-width: 850px)').matches;
+   const cx=area.left-rect.left+area.width*.49,cy=area.top-rect.top+area.height*(narrow?.29:.43),radius=Math.min(area.width*.45,area.height*(narrow?.40:.53));
    const travel=clamp(scroll/Math.max(1,h));drawCloud(introCtx,points,w,h,cx,cy+travel*radius*.34,radius,t,phase*(1-travel*.4),'#9c92ff',travel);
   }
   cards.forEach(item=>{const bounds=item.c.getBoundingClientRect();if(bounds.bottom<0||bounds.top>innerHeight||!bounds.width)return;

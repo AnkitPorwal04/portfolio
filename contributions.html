@@ -40,6 +40,16 @@ body::before{z-index:0;opacity:.13;mix-blend-mode:screen}
 #sand-rail{position:fixed;z-index:8;right:0;top:0;width:16px;height:100%;pointer-events:none}.sand-ready{scrollbar-width:none}.sand-ready::-webkit-scrollbar{display:none}.archive-meter{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 @media(max-width:740px){#sand-rail{width:10px}.intro{min-height:0;grid-template-columns:1fr;gap:1rem;padding-top:2rem;padding-bottom:2rem}.intro h1{font-size:clamp(3.5rem,14vw,6rem)}.archive-sigil{min-height:10rem;align-content:end;padding:.8rem .35rem}.archive-sigil::before{inset:0 20%;transform:none}.archive-sigil .summary{align-items:end;gap:.45rem}.archive-sigil .sigil-tag{bottom:.8rem}.top-actions{gap:.35rem}.top .back{padding:.5rem .62rem;font-size:.76rem}.motion-toggle{padding:.45rem;font-size:.67rem}.top{gap:.35rem}.brand{font-size:.92rem}.archive-index{padding:.95rem 0 .6rem}}
 @media(max-width:385px){.top-actions .motion-label{display:none}}
+@media(max-width:850px){
+  .archive-sigil{justify-items:start;align-content:end;min-height:11.5rem;padding:0 0 .3rem;row-gap:.75rem}
+  .archive-sigil .sigil-tag{position:static;grid-row:2;bottom:auto;display:flex;align-items:center;gap:.5rem;line-height:1.3}
+  .archive-sigil .sigil-tag::before{margin:0;width:1.7rem;flex:none}
+  .archive-sigil .summary{grid-row:1;justify-self:end;align-items:center;gap:.5rem;flex-wrap:wrap;max-width:100%}
+  .archive-sigil .summary .label{white-space:normal}
+  .archive-index{flex-wrap:wrap;gap:.45rem;letter-spacing:.045em}
+  .controls input{font-size:16px}
+}
+
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}#archive-field,.card-grains{display:none}.archive-sigil::before{transform:none}}
 html.still{scroll-behavior:auto}html.still #archive-field,html.still .card-grains{display:none}
 @media(forced-colors:active),print{#archive-field,.card-grains,#sand-rail{display:none}.sand-ready{scrollbar-width:auto}.sand-ready::-webkit-scrollbar{display:revert}}
@@ -236,4 +246,4 @@ html.still{scroll-behavior:auto}html.still #archive-field,html.still .card-grain
   document.getElementById('archive-controls').hidden=false;refresh();
 })();
 </script>
-<canvas id="sand-rail" aria-hidden="true"></canvas><div class="archive-meter" id="reading-meter" role="progressbar" aria-label="Page scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><script src="sand.js"></script><script src="archive-grains.js"></script></body></html>
+<canvas id="sand-rail" aria-hidden="true"></canvas><div class="archive-meter" id="reading-meter" role="progressbar" aria-label="Page scroll progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><script src="sand.js"></script><script src="archive-grains.js?v=mobile-sigil"></script></body></html>
